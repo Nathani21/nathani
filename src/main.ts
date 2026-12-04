@@ -133,7 +133,7 @@ function act(name: GestureName, ms = 2800): void {
   } else {
     T.lift = 0;
   }
-  waving = g.wave ?? false;
+  waving = (g.wave ?? false) && !still;
   setMouth(g.mouth);
   T.lid = g.lid;
   T.brow = g.brow;
@@ -164,7 +164,8 @@ addEventListener(
   { passive: true },
 );
 
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+// Under reduced motion, jump straight to each pose instead of easing into it
+const lerp = (a: number, b: number, k: number): number => (still ? b : a + (b - a) * k);
 const f = (n: number): string => n.toFixed(2);
 
 function frame(now: number): void {
@@ -200,10 +201,11 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-(function blink(): void {
+function blink(): void {
   blinkUntil = performance.now() + 130;
   setTimeout(blink, 2200 + Math.random() * 3000);
-})();
+}
+if (!still) blink();
 
 const order: GestureName[] = ['peace', 'think', 'point', 'ship', 'wave'];
 let orderIndex = 0;
@@ -218,7 +220,7 @@ function schedule(ms: number): void {
     schedule(6500);
   }, ms);
 }
-setTimeout(() => act('wave', 3200), still ? 0 : 1500);
+if (!still) setTimeout(() => act('wave', 3200), 1500);
 schedule(8000);
 
 const me = el('me');

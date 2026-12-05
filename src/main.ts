@@ -11,7 +11,8 @@ function el<T extends Element = HTMLElement>(id: string): T {
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let still = motionQuery.matches;
 
 // Headline words rise in one by one
 let wordIndex = 0;
@@ -201,9 +202,10 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
+let blinkTimer = 0;
 function blink(): void {
   blinkUntil = performance.now() + 130;
-  setTimeout(blink, 2200 + Math.random() * 3000);
+  blinkTimer = window.setTimeout(blink, 2200 + Math.random() * 3000);
 }
 if (!still) blink();
 
@@ -222,6 +224,21 @@ function schedule(ms: number): void {
 }
 if (!still) setTimeout(() => act('wave', 3200), 1500);
 schedule(8000);
+
+// Follow the reduced-motion setting live, not just at page load
+motionQuery.addEventListener('change', (e) => {
+  still = e.matches;
+  clearTimeout(blinkTimer);
+  if (still) {
+    clearTimeout(loopTimer);
+    waving = false;
+    k1.style.transform = '';
+    k2.style.transform = '';
+  } else {
+    blink();
+    schedule(6500);
+  }
+});
 
 const me = el('me');
 const poke = (): void => {

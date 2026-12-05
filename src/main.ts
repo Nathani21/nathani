@@ -11,7 +11,8 @@ function el<T extends Element = HTMLElement>(id: string): T {
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let still = motionQuery.matches;
 
 // Headline words rise in one by one
 let wordIndex = 0;
@@ -133,7 +134,7 @@ function act(name: GestureName, ms = 2800): void {
   } else {
     T.lift = 0;
   }
-  waving = g.wave ?? false;
+  waving = (g.wave ?? false) && !still;
   setMouth(g.mouth);
   T.lid = g.lid;
   T.brow = g.brow;
@@ -164,7 +165,8 @@ addEventListener(
   { passive: true },
 );
 
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+// Under reduced motion, jump straight to each pose instead of easing into it
+const lerp = (a: number, b: number, k: number): number => (still ? b : a + (b - a) * k);
 const f = (n: number): string => n.toFixed(2);
 
 function frame(now: number): void {
@@ -200,10 +202,12 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-(function blink(): void {
+let blinkTimer = 0;
+function blink(): void {
   blinkUntil = performance.now() + 130;
-  setTimeout(blink, 2200 + Math.random() * 3000);
-})();
+  blinkTimer = window.setTimeout(blink, 2200 + Math.random() * 3000);
+}
+if (!still) blink();
 
 const order: GestureName[] = ['peace', 'think', 'point', 'ship', 'wave'];
 let orderIndex = 0;
@@ -218,8 +222,23 @@ function schedule(ms: number): void {
     schedule(6500);
   }, ms);
 }
-setTimeout(() => act('wave', 3200), still ? 0 : 1500);
+if (!still) setTimeout(() => act('wave', 3200), 1500);
 schedule(8000);
+
+// Follow the reduced-motion setting live, not just at page load
+motionQuery.addEventListener('change', (e) => {
+  still = e.matches;
+  clearTimeout(blinkTimer);
+  if (still) {
+    clearTimeout(loopTimer);
+    waving = false;
+    k1.style.transform = '';
+    k2.style.transform = '';
+  } else {
+    blink();
+    schedule(6500);
+  }
+});
 
 const me = el('me');
 const poke = (): void => {

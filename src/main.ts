@@ -1,4 +1,6 @@
 import './style.css';
+import { createCycle, initialState, poseFor, REST_POSE, step, transforms } from './character';
+import type { GestureName, Hand, Mouth, Pose, State } from './character';
 
 document.documentElement.classList.add('js');
 
@@ -63,31 +65,7 @@ if ('IntersectionObserver' in window && !still) {
   reveals.forEach((r) => r.classList.add('in'));
 }
 
-// ---- The character ----
-type Mouth = 'n' | 's' | 'o';
-type Hand = 'open' | 'peace' | 'point';
-type Gesture = {
-  hand?: Hand;
-  wave?: boolean;
-  ang?: number;
-  mouth: Mouth;
-  lid: number;
-  brow: number;
-  tilt: number;
-  look?: [number, number];
-  say: string;
-};
-type GestureName = 'wave' | 'peace' | 'point' | 'think' | 'ship' | 'surprise';
-
-const G: Record<GestureName, Gesture> = {
-  wave: { hand: 'open', wave: true, ang: -10, mouth: 's', lid: 12, brow: -2, tilt: -4, say: 'oh hey, you made it' },
-  peace: { hand: 'peace', ang: -6, mouth: 's', lid: 12, brow: 0, tilt: 7, say: 'one pr at a time' },
-  point: { hand: 'point', ang: -18, mouth: 'o', lid: 2, brow: -6, tilt: -2, say: 'psst, the work is below' },
-  think: { mouth: 'n', lid: 5, brow: -5, tilt: -8, look: [-0.6, -1], say: 'hmm, what to build next' },
-  ship: { hand: 'open', wave: true, ang: -14, mouth: 's', lid: 12, brow: -3, tilt: 5, say: 'merged. deployed. ✓' },
-  surprise: { mouth: 'o', lid: 1, brow: -7, tilt: 0, say: 'ooh, where to?' },
-};
-
+// ---- The character (logic in character.ts, DOM wiring here) ----
 const head = el<SVGGElement>('head');
 const body = el<SVGGElement>('body');
 const arm = el<SVGGElement>('arm');
@@ -102,58 +80,29 @@ const pupils = document.querySelectorAll<SVGGElement>('.pup');
 const mouths: Record<Mouth, SVGGElement> = { n: el('mN'), s: el('mS'), o: el('mO') };
 const hands: Record<Hand, SVGGElement> = { open: el('fOpen'), peace: el('fPeace'), point: el('fPoint') };
 
-type State = { hr: number; hx: number; lift: number; ang: number; brow: number; lid: number; px: number; py: number };
-const S: State = { hr: 0, hx: 0, lift: 0, ang: 0, brow: 0, lid: 8, px: 0, py: 0 };
-const T: State = { ...S };
-
+let S: State = initialState();
+let pose: Pose = REST_POSE;
 let mx = 0;
 let my = 0;
-let waving = false;
 let blinkUntil = 0;
-let look: [number, number] | null = null;
-let mouthNow: Mouth = 'n';
 
-function setMouth(m: Mouth): void {
-  if (m === mouthNow) return;
-  mouthNow = m;
-  for (const k of Object.keys(mouths) as Mouth[]) mouths[k].style.display = k === m ? '' : 'none';
-}
-
-function setHand(h: Hand): void {
-  for (const k of Object.keys(hands) as Hand[]) hands[k].style.display = k === h ? '' : 'none';
+function show(next: Pose): void {
+  pose = next;
+  for (const k of Object.keys(mouths) as Mouth[]) mouths[k].style.display = k === next.mouth ? '' : 'none';
+  if (next.hand) for (const k of Object.keys(hands) as Hand[]) hands[k].style.display = k === next.hand ? '' : 'none';
+  if (next.say) {
+    say.textContent = next.say;
+    say.classList.add('on');
+  } else {
+    say.classList.remove('on');
+  }
 }
 
 let endTimer = 0;
 function act(name: GestureName, ms = 2800): void {
-  const g = G[name];
   clearTimeout(endTimer);
-  if (g.hand) {
-    setHand(g.hand);
-    T.lift = 1;
-    T.ang = g.ang ?? 0;
-  } else {
-    T.lift = 0;
-  }
-  waving = (g.wave ?? false) && !still;
-  setMouth(g.mouth);
-  T.lid = g.lid;
-  T.brow = g.brow;
-  T.hr = g.tilt;
-  look = g.look ?? null;
-  say.textContent = g.say;
-  say.classList.add('on');
-  endTimer = window.setTimeout(rest, ms);
-}
-
-function rest(): void {
-  T.lift = 0;
-  waving = false;
-  setMouth('n');
-  T.lid = 8;
-  T.brow = 0;
-  T.hr = 0;
-  look = null;
-  say.classList.remove('on');
+  show(poseFor(name, still));
+  endTimer = window.setTimeout(() => show(REST_POSE), ms);
 }
 
 addEventListener(
@@ -165,36 +114,19 @@ addEventListener(
   { passive: true },
 );
 
-// Under reduced motion, jump straight to each pose instead of easing into it
-const lerp = (a: number, b: number, k: number): number => (still ? b : a + (b - a) * k);
-const f = (n: number): string => n.toFixed(2);
-
 function frame(now: number): void {
-  const t = now / 1000;
-  const idle = still ? 0 : 1;
-  const lx = look ? look[0] : mx;
-  const ly = look ? look[1] : my;
-  const blinking = now < blinkUntil;
-
-  S.hr = lerp(S.hr, T.hr + lx * 5 * idle + Math.sin(t * 0.9) * 1.6 * idle, 0.08);
-  S.hx = lerp(S.hx, lx * 6 * idle, 0.08);
-  S.lift = lerp(S.lift, T.lift, 0.14);
-  S.ang = lerp(S.ang, T.ang, 0.12);
-  S.brow = lerp(S.brow, T.brow, 0.2);
-  S.lid = lerp(S.lid, blinking ? 24 : T.lid, blinking ? 0.6 : 0.25);
-  S.px = lerp(S.px, lx * 6, 0.15);
-  S.py = lerp(S.py, ly * 4, 0.15);
-
-  const breath = Math.sin(t * 1.7) * 1.6 * idle;
-  body.setAttribute('transform', `translate(0 ${f(breath)})`);
-  head.setAttribute('transform', `translate(${f(S.hx)} ${f(breath * 1.3 + Math.abs(S.hr) * 0.2)}) rotate(${f(S.hr)} 200 300)`);
-  arm.setAttribute('transform', `translate(${f(110 + S.hx * 0.5)} ${f(640 - S.lift * 190)}) rotate(${f(S.ang)})`);
-  armIn.setAttribute('transform', `rotate(${f(waving ? Math.sin(t * 11) * 16 * S.lift : 0)} 0 0)`);
-  brows.setAttribute('transform', `translate(0 ${f(S.brow)})`);
-  lidL.setAttribute('height', f(S.lid));
-  lidR.setAttribute('height', f(S.lid));
-  for (const p of pupils) p.setAttribute('transform', `translate(${f(S.px)} ${f(S.py)})`);
-  if (idle) {
+  const f = { t: now / 1000, mx, my, blinking: now < blinkUntil, still };
+  S = step(S, pose, f);
+  const tr = transforms(S, f, pose.waving);
+  body.setAttribute('transform', tr.body);
+  head.setAttribute('transform', tr.head);
+  arm.setAttribute('transform', tr.arm);
+  armIn.setAttribute('transform', tr.armIn);
+  brows.setAttribute('transform', tr.brows);
+  lidL.setAttribute('height', tr.lid);
+  lidR.setAttribute('height', tr.lid);
+  for (const p of pupils) p.setAttribute('transform', tr.pupils);
+  if (!still) {
     k1.style.transform = `translate(${-mx * 18}px,${-my * 10}px)`;
     k2.style.transform = `translate(${-mx * 28}px,${-my * 14}px)`;
   }
@@ -209,11 +141,8 @@ function blink(): void {
 }
 if (!still) blink();
 
-const order: GestureName[] = ['peace', 'think', 'point', 'ship', 'wave'];
-let orderIndex = 0;
+const next = createCycle();
 let loopTimer = 0;
-const next = (): GestureName => order[orderIndex++ % order.length];
-
 function schedule(ms: number): void {
   clearTimeout(loopTimer);
   if (still) return;
@@ -231,7 +160,7 @@ motionQuery.addEventListener('change', (e) => {
   clearTimeout(blinkTimer);
   if (still) {
     clearTimeout(loopTimer);
-    waving = false;
+    show({ ...pose, waving: false });
     k1.style.transform = '';
     k2.style.transform = '';
   } else {

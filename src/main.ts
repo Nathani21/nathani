@@ -29,10 +29,11 @@ for (const node of document.querySelectorAll<HTMLElement>('.split')) {
 // Projects
 type Project = { n: string; d: string; s: string; t: 'live' | 'code' | 'building'; u: string };
 const projects: Project[] = [
+  { n: 'portfolens', d: 'A portfolio dashboard where an AI agent decides which views to show you. Live demo on sample data.', s: 'FastAPI · Next.js · A2UI · Gemini', t: 'live', u: 'https://portfolens-nathani.vercel.app' },
   { n: 'ghostink', d: 'Seal a message with real encryption, then hide it in a link, a QR code or a photo.', s: 'TypeScript · Web Crypto · Vite · Vercel', t: 'live', u: 'https://ghostink-nathani.vercel.app' },
-  { n: 'portfolens', d: 'A portfolio dashboard where an AI agent decides which views to show you.', s: 'FastAPI · Next.js · A2UI · Gemini', t: 'live', u: 'https://portfolens-nathani.vercel.app' },
-  { n: 'zoneboard', d: 'A world clock board for people working across time zones.', s: 'TypeScript · Vite · Vercel', t: 'code', u: 'https://github.com/Nathani21' },
-  { n: 'headway', d: 'The NYC subway timetable replayed as generative art, every train a glowing particle.', s: 'TypeScript · Canvas · GTFS', t: 'building', u: 'https://github.com/Nathani21' },
+  { n: 'subnaira', d: "Track your subscriptions in naira, dollar charges, DStv and data plans included, with reminders before you're billed.", s: 'TypeScript · Vitest', t: 'code', u: 'https://github.com/Nathani21/subnaira' },
+  { n: 'fintech-radar', d: 'A daily email of entry-level fintech jobs and AI-ranked fintech news in Nigeria.', s: 'Python · Gemini · GitHub Actions', t: 'code', u: 'https://github.com/Nathani21/fintech-radar' },
+  { n: 'headway', d: 'The NYC subway timetable replayed as generative art, every train a glowing particle.', s: 'TypeScript · Canvas · GTFS', t: 'building', u: 'https://github.com/Nathani21/headway' },
 ];
 el('rows').innerHTML = projects
   .map((p, i) => {
@@ -43,7 +44,7 @@ el('rows').innerHTML = projects
 
 // Ticker
 const story =
-  'somewhere in japan there is a word for people like this: shokunin, the craftsperson who repeats one small thing until it is right. i am trying to build software that way. a pull request at a time, tests before features, a green check before a merge, and a look at the live site on my phone after every deploy. so far: an encryption toy that hides messages in photos, an ai-built portfolio dashboard, a world clock, and a subway map that breathes. built in lagos, shipped to the internet.';
+  'somewhere in japan there is a word for people like this: shokunin, the craftsperson who repeats one small thing until it is right. i am trying to build software that way. a pull request at a time, tests before features, a green check before a merge, and a look at the live site on my phone after every deploy. so far: a portfolio dashboard an ai agent lays out, an encryption toy that hides messages in photos, a naira subscription tracker, a daily fintech jobs digest, and a subway map that breathes. built in lagos, shipped to the internet.';
 el('tick').innerHTML = `<span>${story}</span><span aria-hidden="true">${story}</span>`;
 
 // Scroll reveals

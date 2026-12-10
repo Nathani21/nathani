@@ -1,6 +1,7 @@
 import './style.css';
 import { createCycle, initialState, poseFor, REST_POSE, step, transforms } from './character';
 import type { GestureName, Hand, Mouth, Pose, State } from './character';
+import { CREDENTIALS, formatIssued, newestFirst, safeHttpsUrl } from './credentials';
 
 document.documentElement.classList.add('js');
 
@@ -39,6 +40,17 @@ el('rows').innerHTML = projects
   .map((p, i) => {
     const live = p.t === 'live';
     return `<a class="row rv" style="transition-delay:${i * 80}ms" href="${esc(p.u)}"><h3>${esc(p.n)}</h3><p>${esc(p.d)}<small>${esc(p.s)}</small></p><span class="tag ${live ? 'live' : ''}">${esc(p.t)}${live ? ' ↗' : ''}</span></a>`;
+  })
+  .join('');
+
+// Credentials wall
+el('creds').innerHTML = newestFirst(CREDENTIALS)
+  .map((c, i) => {
+    const url = safeHttpsUrl(c.verifyUrl);
+    const verify = url
+      ? `<a class="verify" href="${esc(url)}" target="_blank" rel="noopener noreferrer">verify ↗</a>`
+      : '';
+    return `<article class="cred rv" style="transition-delay:${i * 80}ms"><span class="seal" aria-hidden="true">証</span><div><h3>${esc(c.title)}</h3><p>${esc(c.issuer)}</p><p class="kind">${esc(c.kind)} · <time datetime="${esc(c.issued)}">${esc(formatIssued(c.issued))}</time></p></div>${verify}</article>`;
   })
   .join('');
 

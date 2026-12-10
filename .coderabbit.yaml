@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: "Explain the why behind each suggestion. The author is learning, so keep it clear and concrete."
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!**/*.png"
+    - "!**/*.svg"
+    - "!**/package-lock.json"
+    - "!dist/**"
+  path_instructions:
+    - path: "src/character.ts"
+      instructions: >-
+        Pure animation logic. Must not touch the DOM, window, document or timers; time, pointer
+        position and the reduced-motion flag are passed in. Every exported function needs a
+        short comment and tests in src/character.test.ts. Under reduced motion (still = true)
+        nothing may oscillate or ease: poses snap and the hand never waves.
+    - path: "src/character.test.ts"
+      instructions: >-
+        Vitest. Use toBeCloseTo for floats produced by arithmetic; toBe is fine for exact values
+        such as snapped targets. Tests must not depend on real time
+        or randomness.
+    - path: "src/main.ts"
+      instructions: >-
+        DOM wiring only; logic belongs in src/character.ts. Project data and any text that
+        doesn't come from a fixed string must go through esc() before it goes into innerHTML.
+        Timers and listeners must respect the live reduced-motion setting (motionQuery change
+        event). The project list may only contain portfolens, ghostink,
+        subnaira, fintech-radar and headway; flag any other project name.
+    - path: "index.html"
+      instructions: >-
+        Contact links are GitHub, X and email only; flag any other social link. Keep the character
+        SVG accessible: the clickable wrapper keeps role="button", tabindex="0" and an aria-label.
+    - path: "src/style.css"
+      instructions: >-
+        Check layouts at 360px wide for sideways scrolling. Every animation and transition must be
+        off under prefers-reduced-motion. Never remove a visible focus outline.
+    - path: ".github/workflows/**"
+      instructions: >-
+        The job must stay named "test", because branch protection requires that check.
+
+chat:
+  auto_reply: true

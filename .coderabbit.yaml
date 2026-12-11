@@ -31,8 +31,8 @@ reviews:
         DOM wiring only; logic belongs in src/character.ts. Project data and any text that
         doesn't come from a fixed string must go through esc() before it goes into innerHTML.
         Timers and listeners must respect the live reduced-motion setting (motionQuery change
-        event). The project list may only contain portfolens, ghostink,
-        subnaira, fintech-radar and headway; flag any other project name.
+        event). The project list may only contain portfolens, glyphchat,
+        floor-control and keysmith; flag any other project name.
     - path: "index.html"
       instructions: >-
         Contact links are GitHub, X and email only; flag any other social link. Keep the character

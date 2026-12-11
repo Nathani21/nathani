@@ -28,13 +28,12 @@ for (const node of document.querySelectorAll<HTMLElement>('.split')) {
 }
 
 // Projects
-type Project = { n: string; d: string; s: string; t: 'live' | 'code' | 'building'; u: string };
+type Project = { n: string; d: string; s: string; t: 'live' | 'code' | 'in progress'; u: string };
 const projects: Project[] = [
   { n: 'portfolens', d: 'A portfolio dashboard where an AI agent decides which views to show you. Live demo on sample data.', s: 'FastAPI · Next.js · A2UI · Gemini', t: 'live', u: 'https://portfolens-nathani.vercel.app' },
-  { n: 'ghostink', d: 'Seal a message with real encryption, then hide it in a link, a QR code or a photo.', s: 'TypeScript · Web Crypto · Vite · Vercel', t: 'live', u: 'https://ghostink-nathani.vercel.app' },
-  { n: 'subnaira', d: "Track your subscriptions in naira, dollar charges, DStv and data plans included, with reminders before you're billed.", s: 'TypeScript · Vitest', t: 'code', u: 'https://github.com/Nathani21/subnaira' },
-  { n: 'fintech-radar', d: 'A daily email of entry-level fintech jobs and AI-ranked fintech news in Nigeria.', s: 'Python · Gemini · GitHub Actions', t: 'code', u: 'https://github.com/Nathani21/fintech-radar' },
-  { n: 'headway', d: 'The NYC subway timetable replayed as generative art, every train a glowing particle.', s: 'TypeScript · Canvas · GTFS', t: 'building', u: 'https://github.com/Nathani21/headway' },
+  { n: 'glyphchat', d: 'An emoji-only messenger with three themes and an emoji picker. Signal Protocol end-to-end encryption is next.', s: 'TypeScript · Vite · WebSockets · Node', t: 'live', u: 'https://glyphchat-nathani.vercel.app' },
+  { n: 'floor-control', d: 'Decides which AI agent speaks next in a group chat, or none, so agents stop talking over each other.', s: 'Python · FastAPI · OpenRouter', t: 'in progress', u: 'https://github.com/Nathani21/floor-control' },
+  { n: 'keysmith', d: 'An agent skill that audits code for cryptography mistakes, explains each one and fixes it with a test.', s: 'Python · agent skill', t: 'in progress', u: 'https://github.com/Nathani21/keysmith' },
 ];
 el('rows').innerHTML = projects
   .map((p, i) => {
@@ -56,7 +55,7 @@ el('creds').innerHTML = newestFirst(CREDENTIALS)
 
 // Ticker
 const story =
-  'somewhere in japan there is a word for people like this: shokunin, the craftsperson who repeats one small thing until it is right. i am trying to build software that way. a pull request at a time, tests before features, a green check before a merge, and a look at the live site on my phone after every deploy. so far: a portfolio dashboard an ai agent lays out, an encryption toy that hides messages in photos, a naira subscription tracker, a daily fintech jobs digest, and a subway map that breathes. built in lagos, shipped to the internet.';
+  'somewhere in japan there is a word for people like this: shokunin, the craftsperson who repeats one small thing until it is right. i am trying to build software that way. a pull request at a time, tests before features, a green check before a merge, and a look at the live site on my phone after every deploy. so far: a portfolio dashboard an ai agent lays out and an emoji-only messenger. next: a floor controller for multi-agent ai chat, and a skill that catches cryptography mistakes. built in lagos, shipped to the internet.';
 el('tick').innerHTML = `<span>${story}</span><span aria-hidden="true">${story}</span>`;
 
 // Scroll reveals

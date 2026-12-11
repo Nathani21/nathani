@@ -61,7 +61,7 @@ nav a{text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1
 .row p{margin:0;font-size:17px}
 .row small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
 .tag{justify-self:end;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--card);white-space:nowrap}
-.tag.live{background:var(--red);color:#fff}
+.tag.live{background:var(--red-ink);color:var(--bg)}
 .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,40px)}
 .ways div{border-top:3px solid var(--ink);padding-top:16px}
 .ways b{font-size:22px;letter-spacing:-.02em;display:block;margin-bottom:6px}

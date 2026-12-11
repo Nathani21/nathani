@@ -3,14 +3,14 @@
    PICTURE: 職人 (shokunin) in red, a clay-style me (glasses, low afro, pinstripe shirt) that waves, points and reacts
    COLOUR and TYPE: white field, signal red #ff1200, ink black, electric violet; Inter Tight + Noto Sans JP + Courier Prime ticker
    LAYOUT: corner links, split headline, centered kanji + character, black ticker, then work and contact */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0d);--ink:light-dark(#0b0b0b,#f4f4f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e8e8e8,#242426);--red:#ff1200;--vio:#4a1fff;--card:light-dark(#f4f4f4,#18181a);--ease:cubic-bezier(.2,.9,.25,1.15)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0d);--ink:light-dark(#0b0b0b,#f4f4f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e8e8e8,#242426);--red:#ff1200;--red-ink:light-dark(#d40f00,#ff4a3a);--vio:#4a1fff;--card:light-dark(#f4f4f4,#18181a);--ease:cubic-bezier(.2,.9,.25,1.15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 .hero{position:relative;height:100svh;min-height:560px;overflow:hidden;display:grid;grid-template-rows:auto auto 1fr auto}
-nav{display:flex;justify-content:space-between;gap:12px;padding:14px max(3vw,14px) 0;font-size:13px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;padding:14px max(3vw,14px) 0;font-size:13px;font-weight:600}
 nav a{text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px}
 .heads{display:flex;justify-content:space-between;gap:20px;padding:6px max(4vw,16px);position:relative;z-index:3}
 .heads h1,.heads p{margin:0;font-size:clamp(26px,3.6vw,52px);line-height:1.02;font-weight:600;letter-spacing:-.035em;text-align:center;text-wrap:balance;max-width:11ch}
@@ -66,6 +66,16 @@ nav a{text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1
 .ways div{border-top:3px solid var(--ink);padding-top:16px}
 .ways b{font-size:22px;letter-spacing:-.02em;display:block;margin-bottom:6px}
 .ways p{margin:0;color:var(--mute);max-width:34ch}
+.creds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.cred{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:start;border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--bg)}
+.cred h3{margin:0 0 4px;font-size:20px;line-height:1.2;letter-spacing:-.02em}
+.cred p{margin:0;color:var(--mute);font-size:15px}
+.cred .kind{margin-top:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.cred time{white-space:nowrap}
+.seal{width:58px;height:58px;border-radius:50%;border:3px solid var(--red);color:var(--red);display:grid;place-items:center;font:900 26px/1 "Noto Sans JP",sans-serif;transform:rotate(-8deg);transition:transform .4s var(--ease)}
+.cred:hover .seal{transform:rotate(4deg) scale(1.06)}
+.verify{grid-column:2;justify-self:start;margin-top:12px;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--red-ink);color:var(--red-ink);font-weight:600;font-size:14px;text-decoration:none;transition:background .2s,color .2s}
+.verify:hover{background:var(--red-ink);color:var(--bg)}
 footer{background:var(--red);color:#fff;overflow:hidden}
 footer .band{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px}
 footer h2{font-size:clamp(44px,9vw,128px);margin:0;line-height:.95}

@@ -27,9 +27,16 @@ group('parseRepoData', () => {
     expect(r.ok && r.value.repos.map((x) => x.release?.tag)).toEqual(['v1.0', 'v2']);
   });
 
+  it('accepts real boundary dates', () => {
+    expect(parseRepoData({ updated: '2026-02-28', repos: [] }).ok).toBe(true);
+    expect(parseRepoData({ updated: '2028-02-29', repos: [] }).ok).toBe(true);
+  });
+
   it.each([
     { label: 'not an object', raw: [] },
     { label: 'bad date', raw: { updated: 'yesterday', repos: [] } },
+    { label: 'impossible date', raw: { updated: '2026-02-30', repos: [] } },
+    { label: 'impossible release date', raw: { updated: '2026-12-16', repos: [{ ...repo(), release: { tag: 'v1', date: '2026-13-01' } }] } },
     { label: 'repos not a list', raw: { updated: '2026-12-16', repos: {} } },
     { label: 'bad name', raw: { updated: '2026-12-16', repos: [{ ...repo(), name: '<b>' }] } },
     { label: 'non-GitHub url', raw: { updated: '2026-12-16', repos: [{ ...repo(), url: 'https://evil.example' }] } },

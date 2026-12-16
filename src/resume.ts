@@ -73,10 +73,18 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const isStrOrNull = (v: unknown): v is string | null => v === null || typeof v === 'string';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** YYYY-MM-DD that exists on the calendar (rejects 2026-02-30) */
+function isRealDate(iso: string): boolean {
+  if (!DATE.test(iso)) return false;
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
 /** Validate the generated data before showing it. Bad entries are an error, not a crash. */
 export function parseRepoData(raw: unknown): Result<RepoData> {
   if (!isObj(raw)) return { ok: false, error: 'Repo data is not an object' };
-  if (typeof raw.updated !== 'string' || !DATE.test(raw.updated)) return { ok: false, error: 'Missing or bad "updated" date' };
+  if (typeof raw.updated !== 'string' || !isRealDate(raw.updated)) return { ok: false, error: 'Missing or bad "updated" date' };
   if (!Array.isArray(raw.repos)) return { ok: false, error: '"repos" is not a list' };
   const repos: Repo[] = [];
   for (const [i, r] of raw.repos.entries()) {
@@ -91,6 +99,7 @@ export function parseRepoData(raw: unknown): Result<RepoData> {
       if (!isObj(release) || typeof release.tag !== 'string' || !isStrOrNull(release.date)) {
         return { ok: false, error: `${name}: bad release` };
       }
+      if (release.date !== null && !isRealDate(release.date)) return { ok: false, error: `${name}: bad release date` };
       rel = { tag: release.tag, date: release.date };
     }
     repos.push({ name, url, description, homepage, language, release: rel });

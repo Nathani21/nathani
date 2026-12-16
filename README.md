@@ -49,7 +49,7 @@ npm run dev
 npm test
 ```
 
-65 tests: 29 for the character's animation logic, 16 for the credentials data and 20 for the resume.
+68 tests: 29 for the character's animation logic, 16 for the credentials data and 23 for the resume.
 
 ## How it works
 

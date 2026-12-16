@@ -33,6 +33,14 @@ reviews:
         Timers and listeners must respect the live reduced-motion setting (motionQuery change
         event). The project list may only contain portfolens, glyphchat,
         floor-control and keysmith; flag any other project name.
+    - path: "src/resume.ts"
+      instructions: >-
+        Pure data and helpers, no DOM. Public resume rules: never a phone number, never grades or
+        CGPA, never a deleted project. Every exported function needs tests in src/resume.test.ts.
+    - path: "src/data/repos.ts"
+      instructions: >-
+        Project data for the resume. Must stay valid for parseRepoData in src/resume.ts; flag any
+        project that isn't portfolens, glyphchat, subnaira, floor-control or keysmith.
     - path: "index.html"
       instructions: >-
         Contact links are GitHub, X and email only; flag any other social link. Keep the character

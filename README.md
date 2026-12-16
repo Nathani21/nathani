@@ -31,6 +31,7 @@ The site has no analytics, no cookies and no forms, and it saves nothing in your
 - Headline words rise in, the kanji stamp in, sections reveal as you scroll, and a ticker runs along the bottom of the first screen
 - **Reduced motion respected live:** if your system asks for less motion, the character stands still and poses snap instead of animating, even if you change the setting while the page is open
 - Project list, a credentials wall where every card links to the issuer's verification page, and a live Lagos clock
+- A resume section built from data: fixed facts in `src/resume.ts`, project details in `src/data/repos.ts` (to be refreshed from GitHub every night)
 - Light and dark themes follow your system
 
 ## Run locally
@@ -48,7 +49,7 @@ npm run dev
 npm test
 ```
 
-45 tests: 29 for the character's animation logic and 16 for the credentials data.
+65 tests: 29 for the character's animation logic, 16 for the credentials data and 20 for the resume.
 
 ## How it works
 
@@ -60,7 +61,6 @@ npm test
 ## Roadmap
 
 - Security headers (a strict Content Security Policy)
-- A resume page
 - Career-path flashcards
 - A visitor dashboard across my projects
 

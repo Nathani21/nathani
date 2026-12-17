@@ -1,0 +1,54 @@
+name: Refresh resume data
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # every night at 02:17 UTC (03:17 in Lagos)
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+# The built-in token, limited to what this job needs. No personal access token.
+permissions:
+  contents: write # push the chore/resume-data branch
+  pull-requests: write # open the PR
+  actions: write # start the Tests workflow on that branch
+
+concurrency: resume-refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Rebuild src/data/repos.ts from GitHub
+        run: node scripts/update-repos.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Open or update the pull request, then run the tests on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/repos.ts; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          branch="chore/resume-data"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add src/data/repos.ts
+          git commit -m "chore: refresh resume data from GitHub"
+          git push --force -u origin "$branch"
+          open=$(gh pr list --head "$branch" --state open --json number --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh pr create --base main --head "$branch" \
+              --title "chore: refresh resume data from GitHub" \
+              --body "Automatic update from the nightly resume refresh: repos with the \`resume\` topic and their latest releases. Check the diff, wait for the test check and CodeRabbit, then merge."
+          else
+            echo "Updated the open pull request."
+          fi
+          # Pushes and PRs made with the built-in token don't start other workflows, so the
+          # required "test" check would never appear. workflow_dispatch is the documented
+          # exception: start Tests on the branch ourselves.
+          gh workflow run tests.yml --ref "$branch"

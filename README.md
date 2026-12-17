@@ -49,7 +49,7 @@ npm run dev
 npm test
 ```
 
-80 tests: 29 for the character's animation logic, 16 for the credentials data, 23 for the resume and 12 for the nightly refresh.
+85 tests: 29 for the character's animation logic, 16 for the credentials data, 23 for the resume and 17 for the nightly refresh.
 
 ## How it works
 

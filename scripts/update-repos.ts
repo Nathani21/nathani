@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { REPO_DATA } from '../src/data/repos.ts';
 import { parseRepoData } from '../src/resume.ts';
-import { buildRepoData, renderRepoFile, selectResumeRepos, toRepo } from '../src/repoSync.ts';
+import { buildRepoData, fetchAllPages, renderRepoFile, selectResumeRepos, toRepo } from '../src/repoSync.ts';
 import type { ApiRelease, ApiRepo } from '../src/repoSync.ts';
 
 const OWNER = 'Nathani21';
@@ -24,9 +24,12 @@ async function gh(path: string): Promise<Response> {
 }
 
 async function main(): Promise<void> {
-  const listRes = await gh(`/users/${OWNER}/repos?type=owner&per_page=100`);
-  if (!listRes.ok) throw new Error(`Listing repos failed: HTTP ${listRes.status}`);
-  const all = (await listRes.json()) as ApiRepo[];
+  // Every page, or nothing: a failed page throws before anything is written
+  const all = await fetchAllPages<ApiRepo>(async (page) => {
+    const res = await gh(`/users/${OWNER}/repos?type=owner&per_page=100&page=${page}`);
+    if (!res.ok) throw new Error(`Listing repos (page ${page}) failed: HTTP ${res.status}`);
+    return (await res.json()) as ApiRepo[];
+  });
 
   const repos = [];
   for (const api of selectResumeRepos(all)) {

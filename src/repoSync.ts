@@ -20,6 +20,25 @@ export type ApiRelease = { tag_name: string; published_at: string | null };
 
 export const RESUME_TOPIC = 'resume';
 
+/**
+ * Collect every page of a paged GitHub list. `getPage(n)` fetches page n (1-based) and should
+ * throw on an HTTP error, so a failed page stops everything before any data is written.
+ * Stops at the first page shorter than `perPage`; refuses to run past `maxPages`.
+ */
+export async function fetchAllPages<T>(
+  getPage: (page: number) => Promise<T[]>,
+  perPage = 100,
+  maxPages = 10,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const items = await getPage(page);
+    all.push(...items);
+    if (items.length < perPage) return all;
+  }
+  throw new RangeError(`More than ${maxPages} pages of results; refusing to guess`);
+}
+
 /** Repos tagged with the resume topic, skipping archived repos and forks, A to Z */
 export function selectResumeRepos(repos: readonly ApiRepo[], topic: string = RESUME_TOPIC): ApiRepo[] {
   return repos

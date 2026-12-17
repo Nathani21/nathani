@@ -29,11 +29,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          branch="chore/resume-data"
           if git diff --quiet -- src/data/repos.ts; then
-            echo "Nothing changed."
+            # Data matches main again: an open refresh PR is now stale, so close it
+            open=$(gh pr list --head "$branch" --state open --json number --jq 'length')
+            if [ "$open" != "0" ]; then
+              gh pr close "$branch" --delete-branch \
+                --comment "Closing: tonight's refresh matches main again, so these changes are no longer needed."
+              echo "Closed the stale refresh PR."
+            else
+              echo "Nothing changed."
+            fi
             exit 0
           fi
-          branch="chore/resume-data"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"

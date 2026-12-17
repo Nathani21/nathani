@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseRepoData } from './resume';
 import type { Repo } from './resume';
-import { buildRepoData, renderRepoFile, sameRepos, selectResumeRepos, toRepo } from './repoSync';
+import { buildRepoData, fetchAllPages, renderRepoFile, sameRepos, selectResumeRepos, toRepo } from './repoSync';
 import type { ApiRepo } from './repoSync';
 
 const api = (over: Partial<ApiRepo> = {}): ApiRepo => ({
@@ -17,6 +17,48 @@ const api = (over: Partial<ApiRepo> = {}): ApiRepo => ({
 });
 
 const repo = (over: Partial<Repo> = {}): Repo => ({ ...toRepo(api(), null), ...over });
+
+describe('fetchAllPages', () => {
+  const pages = (sizes: number[]) => {
+    const asked: number[] = [];
+    const getPage = async (n: number) => {
+      asked.push(n);
+      return Array.from({ length: sizes[n - 1] ?? 0 }, (_, i) => `${n}-${i}`);
+    };
+    return { asked, getPage };
+  };
+
+  it('keeps going while pages are full, then stops', async () => {
+    const { asked, getPage } = pages([100, 3]);
+    expect((await fetchAllPages(getPage)).length).toBe(103);
+    expect(asked).toEqual([1, 2]);
+  });
+
+  it('stops after one short page', async () => {
+    const { asked, getPage } = pages([8]);
+    expect((await fetchAllPages(getPage)).length).toBe(8);
+    expect(asked).toEqual([1]);
+  });
+
+  it('handles exactly one full page followed by an empty one', async () => {
+    const { asked, getPage } = pages([100, 0]);
+    expect((await fetchAllPages(getPage)).length).toBe(100);
+    expect(asked).toEqual([1, 2]);
+  });
+
+  it('refuses to run past the page limit', async () => {
+    const { getPage } = pages([2, 2, 2]);
+    await expect(fetchAllPages(getPage, 2, 2)).rejects.toThrow(RangeError);
+  });
+
+  it('stops on a failed page', async () => {
+    const getPage = async (n: number) => {
+      if (n === 2) throw new Error('HTTP 500');
+      return Array.from({ length: 100 }, () => 'x');
+    };
+    await expect(fetchAllPages(getPage)).rejects.toThrow('HTTP 500');
+  });
+});
 
 describe('selectResumeRepos', () => {
   it('keeps repos with the topic, A to Z', () => {

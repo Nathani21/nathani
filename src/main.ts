@@ -33,7 +33,7 @@ for (const node of document.querySelectorAll<HTMLElement>('.split')) {
 type Project = { n: string; d: string; s: string; t: 'live' | 'code' | 'in progress'; u: string };
 const projects: Project[] = [
   { n: 'portfolens', d: 'A portfolio dashboard where an AI agent decides which views to show you. Live demo on sample data.', s: 'FastAPI · Next.js · A2UI · Gemini', t: 'live', u: 'https://portfolens-nathani.vercel.app' },
-  { n: 'glyphchat', d: 'An emoji-only messenger with three themes and an emoji picker. Signal Protocol end-to-end encryption is next.', s: 'TypeScript · Vite · WebSockets · Node', t: 'live', u: 'https://glyphchat-nathani.vercel.app' },
+  { n: 'glyphchat', d: 'An end-to-end encrypted, emoji-only messenger with a retro pager look. The key lives only in the invite link, so the relay sees nothing but ciphertext.', s: 'TypeScript · Web Crypto · WebSockets · Redis', t: 'live', u: 'https://glyphchat-nathani.vercel.app' },
   { n: 'floor-control', d: 'Decides which AI agent speaks next in a group chat, or none, so agents stop talking over each other.', s: 'Python · FastAPI · OpenRouter', t: 'in progress', u: 'https://github.com/Nathani21/floor-control' },
   { n: 'keysmith', d: 'An agent skill that audits code for cryptography mistakes, explains each one and fixes it with a test.', s: 'Python · agent skill', t: 'in progress', u: 'https://github.com/Nathani21/keysmith' },
 ];

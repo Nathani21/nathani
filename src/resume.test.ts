@@ -105,7 +105,7 @@ group('content rules', () => {
     }
   });
 
-  it("doesn't call glyphchat encrypted before it is", () => {
-    expect(BLURBS.glyphchat).toMatch(/is next/);
+  it("doesn't claim glyphchat uses the Signal Protocol (it was dropped for Web Crypto)", () => {
+    expect(BLURBS.glyphchat).not.toMatch(/signal/i);
   });
 });

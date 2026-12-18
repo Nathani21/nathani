@@ -31,7 +31,7 @@ The site has no analytics, no cookies and no forms, and it saves nothing in your
 - Headline words rise in, the kanji stamp in, sections reveal as you scroll, and a ticker runs along the bottom of the first screen
 - **Reduced motion respected live:** if your system asks for less motion, the character stands still and poses snap instead of animating, even if you change the setting while the page is open
 - Project list, a credentials wall where every card links to the issuer's verification page, and a live Lagos clock
-- A resume section built from data: fixed facts in `src/resume.ts`, project details in `src/data/repos.ts` (to be refreshed from GitHub every night)
+- A resume section built from data: fixed facts in `src/resume.ts`, project details in `src/data/repos.ts`, refreshed from GitHub every night
 - Light and dark themes follow your system
 
 ## Run locally
@@ -49,13 +49,14 @@ npm run dev
 npm test
 ```
 
-68 tests: 29 for the character's animation logic, 16 for the credentials data and 23 for the resume.
+85 tests: 29 for the character's animation logic, 16 for the credentials data, 23 for the resume and 17 for the nightly refresh.
 
 ## How it works
 
 - **`src/character.ts`** holds the animation as pure functions with no DOM access. `poseFor` turns a gesture into target values, `step` eases every value one frame toward its target, and `transforms` turns the state into SVG attribute strings. Time, pointer position and the reduced-motion setting are passed in, which keeps it testable.
 - **`src/main.ts`** wires it to the page: one `requestAnimationFrame` loop, the pointer listener, timers for blinking and the gesture cycle, and a listener on the reduced-motion media query.
 - **`src/credentials.ts`** holds the credentials. A test fails if any of them lacks a real `https` verification link, so a card can't go live without proof behind it.
+- **The resume refreshes itself.** Every night a GitHub Action (`.github/workflows/resume-refresh.yml`) runs `scripts/update-repos.ts`, which reads my repos tagged with the `resume` topic and their latest releases, rebuilds `src/data/repos.ts`, and opens a pull request if anything changed. Tag a repo with `resume` to add it; delete it or remove the topic to drop it.
 - **Icons** are vector shapes made from Noto Sans CJK, so they look the same everywhere without loading a font.
 
 ## Roadmap

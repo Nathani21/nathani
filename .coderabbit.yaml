@@ -40,8 +40,8 @@ reviews:
         CGPA, never a deleted project. Every exported function needs tests in src/resume.test.ts.
     - path: "src/data/repos.ts"
       instructions: >-
-        Project data for the resume. Must stay valid for parseRepoData in src/resume.ts; flag any
-        project that isn't portfolens, glyphchat, subnaira, floor-control or keysmith.
+        Generated nightly from every repo with the "resume" topic; don't flag new projects. Must
+        stay valid for parseRepoData in src/resume.ts; src/resume.test.ts blocks deleted projects.
     - path: "index.html"
       instructions: >-
         Contact links are GitHub, X and email only; flag any other social link. Keep the character
@@ -50,9 +50,22 @@ reviews:
       instructions: >-
         Check layouts at 360px wide for sideways scrolling. Every animation and transition must be
         off under prefers-reduced-motion. Never remove a visible focus outline.
-    - path: ".github/workflows/**"
+    - path: ".github/workflows/tests.yml"
       instructions: >-
         The job must stay named "test", because branch protection requires that check.
+    - path: ".github/workflows/resume-refresh.yml"
+      instructions: >-
+        Nightly job that regenerates src/data/repos.ts and opens a PR with the built-in token.
+        PRs opened that way don't trigger other workflows, so it must start tests.yml with
+        `gh workflow run` on the branch. Keep permissions minimal; never push to main directly.
+    - path: "src/repoSync.ts"
+      instructions: >-
+        Pure helpers for scripts/update-repos.ts: no network, no files. Type-only imports, so
+        Node can run the script directly. Every export needs tests in src/repoSync.test.ts.
+    - path: "scripts/**"
+      instructions: >-
+        Runs in GitHub Actions on Node 26 straight from TypeScript, so relative imports end in .ts.
+        Keep logic in src/repoSync.ts; fail loudly (exit 1) rather than write bad or empty data.
 
 chat:
   auto_reply: true

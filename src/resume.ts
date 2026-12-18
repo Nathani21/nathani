@@ -36,7 +36,7 @@ export const SUMMARY =
 export const SKILLS: ReadonlyArray<readonly [string, string]> = [
   ['Languages', 'TypeScript, JavaScript, Python, SQL, HTML, CSS'],
   ['Frameworks', 'FastAPI, Next.js, React, React Native (Expo), Vite, Tailwind CSS'],
-  ['Security', 'Applied cryptography (Web Crypto, Signal Protocol), security headers, input validation'],
+  ['Security', 'Applied cryptography (Web Crypto, AES-GCM), security headers, input validation'],
   ['AI', 'OpenRouter, Gemini API, Ollama, structured outputs, A2UI, agent skills'],
   ['Testing and delivery', 'pytest, Vitest, Jest, GitHub Actions, Vercel, Render, WebSockets'],
   ['Practices', 'Pull-request workflow, CI, branch protection, code review, versioned releases'],
@@ -55,13 +55,13 @@ export const PROJECT_ORDER = ['portfolens', 'glyphchat', 'subnaira', 'floor-cont
 
 /**
  * Hand-written lines that replace a repo's GitHub description on the resume.
- * Use one when the description overclaims (glyphchat isn't encrypted until libsignal ships).
+ * Use one when the GitHub description is out of date or overclaims.
  */
 export const BLURBS: Readonly<Record<string, string>> = {
   portfolens:
     'Stock portfolio dashboard where you ask a question and an AI agent decides which components to show, rendered with Google’s A2UI protocol. FastAPI on Render, Next.js on Vercel; live demo on sample prices.',
   glyphchat:
-    'Emoji-only messenger with a WebSocket relay, three themes and an emoji picker. Signal Protocol end-to-end encryption is next.',
+    'End-to-end encrypted, emoji-only messenger with a retro pager look. AES-256-GCM in the browser with the key only in the invite link, so the relay (Node, WebSockets, Redis) sees nothing but ciphertext.',
   subnaira:
     'Mobile subscription tracker for Nigeria: every subscription in naira, dollar charges at your own rate, reminders before each charge. React Native (Expo).',
   'floor-control':

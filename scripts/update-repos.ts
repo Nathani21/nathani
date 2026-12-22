@@ -1,6 +1,6 @@
 // Rebuilds src/data/repos.ts from GitHub: every repo of mine with the "resume" topic, plus its
-// latest release. Writes the file only when something changed. Run by the nightly workflow:
-//   GH_TOKEN=... node scripts/update-repos.ts
+// latest release. Writes the file only when something changed. Run it with:
+//   npm run update:resume
 // Node 26 runs this TypeScript file directly; the logic lives in src/repoSync.ts (tested).
 import { writeFileSync } from 'node:fs';
 import { REPO_DATA } from '../src/data/repos.ts';

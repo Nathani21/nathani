@@ -10,8 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-        with:
-          ref: main # always compare against main, even if a run is started on another branch
       - uses: actions/setup-node@v6
         with:
           node-version: 26

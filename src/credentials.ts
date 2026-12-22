@@ -19,7 +19,7 @@ export const CREDENTIALS: Credential[] = [
     issuer: 'Claude Academy (Anthropic)',
     kind: 'Course completion badge',
     issued: '2026-12-10',
-    verifyUrl: 'https://academy.claude.com/verify/12ca355dc984ed95210655b45b8a647c',
+    verifyUrl: 'https://academy.claude.com/verify/6eba1cc7af75003f116db2d3c04422f4',
   },
 ];
 

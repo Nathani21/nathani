@@ -48,7 +48,7 @@ export const EDUCATION = {
   years: '2023 – 2028 (expected)',
 };
 
-export const LANGUAGES = 'English (fluent). Interested in Latin and Italian.';
+export const LANGUAGES = 'English (fluent). Interested in French and Japanese.';
 
 /** Order projects appear in; repos not listed here follow, A to Z */
 export const PROJECT_ORDER = ['portfolens', 'glyphchat', 'subnaira', 'floor-control', 'keysmith'];

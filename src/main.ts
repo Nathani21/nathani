@@ -1,9 +1,8 @@
 import './style.css';
-import { createCycle, initialState, poseFor, REST_POSE, step, transforms } from './character';
-import type { GestureName, Hand, Mouth, Pose, State } from './character';
 import { CREDENTIALS, formatIssued, newestFirst, safeHttpsUrl } from './credentials';
 import { REPO_DATA } from './data/repos';
 import { EDUCATION, LANGUAGES, PERSON, SKILLS, SUMMARY, describe, orderRepos, parseRepoData, projectStatus } from './resume';
+import { mountCharacter } from './stage';
 
 document.documentElement.classList.add('js');
 
@@ -114,132 +113,33 @@ if ('IntersectionObserver' in window && !still) {
   reveals.forEach((r) => r.classList.add('in'));
 }
 
-// ---- The character (logic in character.ts, DOM wiring here) ----
-const head = el<SVGGElement>('head');
-const body = el<SVGGElement>('body');
-const arm = el<SVGGElement>('arm');
-const armIn = el<SVGGElement>('armIn');
-const brows = el<SVGGElement>('brows');
-const lidL = el<SVGRectElement>('lidL');
-const lidR = el<SVGRectElement>('lidR');
-const say = el('say');
+// The character (3D, see stage.ts)
 const k1 = el('k1');
 const k2 = el('k2');
-const pupils = document.querySelectorAll<SVGGElement>('.pup');
-const mouths: Record<Mouth, SVGGElement> = { n: el('mN'), s: el('mS'), o: el('mO') };
-const hands: Record<Hand, SVGGElement> = { open: el('fOpen'), peace: el('fPeace'), point: el('fPoint') };
-
-let S: State = initialState();
-let pose: Pose = REST_POSE;
-let mx = 0;
-let my = 0;
-let blinkUntil = 0;
-
-function show(next: Pose): void {
-  pose = next;
-  for (const k of Object.keys(mouths) as Mouth[]) mouths[k].style.display = k === next.mouth ? '' : 'none';
-  if (next.hand) for (const k of Object.keys(hands) as Hand[]) hands[k].style.display = k === next.hand ? '' : 'none';
-  if (next.say) {
-    say.textContent = next.say;
-    say.classList.add('on');
-  } else {
-    say.classList.remove('on');
-  }
-}
-
-let endTimer = 0;
-function act(name: GestureName, ms = 2800): void {
-  clearTimeout(endTimer);
-  show(poseFor(name, still));
-  endTimer = window.setTimeout(() => show(REST_POSE), ms);
-}
-
-addEventListener(
-  'pointermove',
-  (e) => {
-    mx = (e.clientX / innerWidth) * 2 - 1;
-    my = (e.clientY / innerHeight) * 2 - 1;
-  },
-  { passive: true },
-);
-
-function frame(now: number): void {
-  const f = { t: now / 1000, mx, my, blinking: now < blinkUntil, still };
-  S = step(S, pose, f);
-  const tr = transforms(S, f, pose.waving);
-  body.setAttribute('transform', tr.body);
-  head.setAttribute('transform', tr.head);
-  arm.setAttribute('transform', tr.arm);
-  armIn.setAttribute('transform', tr.armIn);
-  brows.setAttribute('transform', tr.brows);
-  lidL.setAttribute('height', tr.lid);
-  lidR.setAttribute('height', tr.lid);
-  for (const p of pupils) p.setAttribute('transform', tr.pupils);
-  if (!still) {
+const character = mountCharacter({
+  box: el('me'),
+  canvas: el<HTMLCanvasElement>('me3d'),
+  bubble: el('say'),
+  still,
+  onFrame(mx, my) {
     k1.style.transform = `translate(${-mx * 18}px,${-my * 10}px)`;
     k2.style.transform = `translate(${-mx * 28}px,${-my * 14}px)`;
-  }
-  requestAnimationFrame(frame);
+  },
+});
+el('hi').addEventListener('click', () => character.act('wave'));
+for (const a of document.querySelectorAll<HTMLElement>('[data-react]')) {
+  a.addEventListener('pointerenter', () => character.act('surprise'));
 }
-requestAnimationFrame(frame);
-
-let blinkTimer = 0;
-function blink(): void {
-  blinkUntil = performance.now() + 130;
-  blinkTimer = window.setTimeout(blink, 2200 + Math.random() * 3000);
-}
-if (!still) blink();
-
-const next = createCycle();
-let loopTimer = 0;
-function schedule(ms: number): void {
-  clearTimeout(loopTimer);
-  if (still) return;
-  loopTimer = window.setTimeout(() => {
-    if (!document.hidden) act(next());
-    schedule(6500);
-  }, ms);
-}
-if (!still) setTimeout(() => act('wave', 3200), 1500);
-schedule(8000);
 
 // Follow the reduced-motion setting live, not just at page load
 motionQuery.addEventListener('change', (e) => {
   still = e.matches;
-  clearTimeout(blinkTimer);
+  character.setStill(still);
   if (still) {
-    clearTimeout(loopTimer);
-    show({ ...pose, waving: false });
     k1.style.transform = '';
     k2.style.transform = '';
-  } else {
-    blink();
-    schedule(6500);
   }
 });
-
-const me = el('me');
-const poke = (): void => {
-  act(next());
-  schedule(7000);
-};
-me.addEventListener('click', poke);
-me.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    poke();
-  }
-});
-el('hi').addEventListener('click', () => {
-  act('wave');
-  schedule(7000);
-});
-for (const a of document.querySelectorAll<HTMLElement>('[data-react]')) {
-  a.addEventListener('pointerenter', () => {
-    act('surprise', 1400);
-    schedule(6000);
-  });
-}
 
 // Lagos clock
 const clock = el('clock');

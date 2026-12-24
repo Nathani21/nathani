@@ -42,6 +42,7 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
   let visible = true;
   let [mx, my, movedAt] = [0, 0, -Infinity];
   let blinkAt = Infinity;
+  let startTimer = 0;
 
   const flat = (): void => {
     renderer = null;
@@ -53,23 +54,27 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
       renderer = createRenderer(canvas, model);
       if (!renderer) return flat();
       box.classList.add('ready');
-      if (!still) setTimeout(() => act('wave'), 700);
+      if (!still) startTimer = window.setTimeout(() => act('wave'), 700);
     })
     .catch(flat);
   canvas.addEventListener('webglcontextlost', flat);
 
   // ---- Gestures ----
   let endTimer = 0;
+  function rest(): void {
+    gesture = null;
+    bubble.classList.remove('on');
+  }
   function act(name: GestureName): void {
+    clearTimeout(startTimer);
     clearTimeout(endTimer);
     gesture = name;
     startedAt = performance.now();
     bubble.textContent = GESTURES[name].say;
     bubble.classList.add('on');
-    endTimer = window.setTimeout(() => {
-      gesture = null;
-      bubble.classList.remove('on');
-    }, GESTURES[name].ms);
+    // With reduced motion the pose holds until the visitor asks for another one
+    if (still) return;
+    endTimer = window.setTimeout(rest, GESTURES[name].ms);
     schedule(GESTURES[name].ms + 4200);
   }
 
@@ -165,8 +170,8 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
     setStill(value) {
       still = value;
       drawn = '';
-      clearTimeout(blinkTimer);
-      clearTimeout(loopTimer);
+      for (const timer of [startTimer, endTimer, blinkTimer, loopTimer]) clearTimeout(timer);
+      rest();
       if (!still) {
         blink();
         schedule(6000);

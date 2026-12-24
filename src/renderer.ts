@@ -36,12 +36,14 @@ void main(){
   mat4 m = skin();
   vec3 p = aPos;
   int mat = int(aMat.x + .5);
-  if(mat == ${MAT.skin} && aBones.x == 1. && p.z > .2){
-    // Cheeks lift when smiling; the chin drops when the mouth opens
-    float lift = clamp(uMouth.z * 9., 0., 1.) ;
+  bool lips = mat == ${MAT.lips} || mat == ${MAT.mouth};
+  if((mat == ${MAT.skin} || lips) && aBones.x == 1. && p.z > .2){
+    // Cheeks lift when smiling, and carry the corners of the mouth with them
+    float lift = clamp(uMouth.z * 9., 0., 1.);
     vec2 c = vec2(abs(p.x) - .5, p.y + .36);
     p += vec3(sign(p.x) * .02, .03, .05) * lift * exp(-dot(c, c) * 14.);
-    p.y -= uMouth.y * .34 * smoothstep(-.62, -.95, p.y) * smoothstep(.0, .5, p.z);
+    // The chin drops when the mouth opens; the lips already include that
+    if(!lips) p.y -= uMouth.y * .34 * (1. - smoothstep(-.95, -.62, p.y)) * smoothstep(.0, .5, p.z);
   }
   if(uShell > 0.){
     // Afro strands: out along the normal, leaning up a little
@@ -87,7 +89,7 @@ float shadow(){
   return s / 25.;
 }
 /** A thin line at x = at, antialiased */
-float line(float x, float at, float w){ float d = abs(x - at) - w, a = fwidth(x) * .75; return 1. - smoothstep(-a, a, d); }
+float line(float x, float at, float w){ float d = abs(x - at) - w, a = fwidth(x) * .75 + 1e-5; return 1. - smoothstep(-a, a, d); }
 
 void main(){
   vec3 N = normalize(vNormal), V = normalize(uEye - vWorld), L = normalize(uLight);
@@ -113,12 +115,12 @@ void main(){
     // Both eyes turn in very slightly, which gives him a focused look
     float gx = uGaze.x - sign(vRest.x) * .1, gy = uGaze.y;
     vec3 g = vec3(sin(gx) * cos(gy), sin(gy), cos(gx) * cos(gy));
-    float a = acos(clamp(dot(d, g), -1., 1.)), e = fwidth(a);
+    float a = acos(clamp(dot(d, g), -1., 1.)), e = fwidth(a) + 1e-5;
     albedo = mix(vec3(.74, .72, .69), vec3(.05, .025, .015), 1. - smoothstep(.40 - e, .40 + e, a));
     albedo = mix(albedo, vec3(.004), 1. - smoothstep(.26 - e, .26 + e, a));
     vec3 h = normalize(g + vec3(-.17, .2, 0.));
     glow = (1. - smoothstep(.075 - e, .075 + e, acos(clamp(dot(d, h), -1., 1.)))) * .95;
-    ao *= mix(.62, 1., smoothstep(.24, .02, vRest.y - ${EYE.y}));
+    ao *= mix(1., .62, smoothstep(.02, .24, vRest.y - ${EYE.y}));
     wrap = vec3(.45); rough = .16; spec = .5;
   } else if(vMat == ${MAT.hair}){
     vec3 p = vRest * 46.;
@@ -155,10 +157,10 @@ void main(){
   } else if(vMat == ${MAT.mouth}){
     float s = vRaw.x, fromTop = vRaw.y, fromLow = vRaw.z;
     albedo = mix(lin(vec3(.36, .19, .17)), vec3(.028, .008, .008), smoothstep(.01, .05, uMouth.y));
-    float e = fwidth(fromTop);
+    float e = fwidth(fromTop) + 1e-5;
     float tongue = smoothstep(.0, .02, uMouth.y * .34 - fromLow + .012 * cos(s * 6.) - abs(s) * .045);
     albedo = mix(albedo, lin(vec3(.62, .27, .26)), tongue * smoothstep(.04, .08, uMouth.y) * smoothstep(.18, .26, uMouth.x));
-    float row = .082 * (1. - .35 * s * s), teeth = (1. - smoothstep(row - e, row + e, fromTop)) * smoothstep(.98, .9, abs(s));
+    float row = .082 * (1. - .35 * s * s), teeth = (1. - smoothstep(row - e, row + e, fromTop)) * (1. - smoothstep(.9, .98, abs(s)));
     float gaps = 1. - .22 * line(abs(fract(s * uMouth.x / .088 + .5) - .5) * .088, 0., .0022) ;
     // An "o" shows no teeth
     teeth *= smoothstep(.15, .22, uMouth.x) * smoothstep(.015, .04, uMouth.y);
@@ -230,7 +232,7 @@ void main(){
   if(length(max(q, 0.)) - ${LENS.r} > 0.) discard;
   // A diagonal glare that slides as the head turns
   float d = vAt.x + vAt.y * .75 + .1 + uTurn.x * .5;
-  float a = smoothstep(.055, .045, abs(d)) * .17 + smoothstep(.016, .010, abs(d - .1)) * .13;
+  float a = (1. - smoothstep(.045, .055, abs(d))) * .17 + (1. - smoothstep(.010, .016, abs(d - .1))) * .13;
   a = a * smoothstep(-.25, .15, vAt.y) + .025;
   color = vec4(vec3(a), a);
 }`;

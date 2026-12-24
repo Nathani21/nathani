@@ -128,7 +128,9 @@ const character = mountCharacter({
 });
 el('hi').addEventListener('click', () => character.act('wave'));
 for (const a of document.querySelectorAll<HTMLElement>('[data-react]')) {
-  a.addEventListener('pointerenter', () => character.act('surprise'));
+  a.addEventListener('pointerenter', () => {
+    if (!still) character.act('surprise');
+  });
 }
 
 // Follow the reduced-motion setting live, not just at page load

@@ -1,0 +1,181 @@
+// Puts the character on the page: loads the model, runs the loop, listens to the visitor.
+// What he does is decided in character.ts; how he looks is in sculpt.ts and renderer.ts.
+
+import { blinkAmount, createCycle, GESTURES, initialState, skeleton, step, wander } from './character';
+import type { GestureName, State } from './character';
+import { createRenderer, VIEW } from './renderer';
+import type { Renderer } from './renderer';
+import type { Model } from './sculpt';
+
+type Options = {
+  /** The box he stands in; clicking it plays the next gesture */
+  box: HTMLElement;
+  canvas: HTMLCanvasElement;
+  bubble: HTMLElement;
+  still: boolean;
+  /** Called every frame with the pointer (-1..1), for the background */
+  onFrame?: (mx: number, my: number) => void;
+};
+export type Stage = { act: (name: GestureName) => void; setStill: (still: boolean) => void };
+
+/** Runs the sculpting in a worker so the page stays responsive */
+function loadModel(detail: number): Promise<Model> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./sculpt.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<Model>) => {
+      resolve(e.data);
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      reject(new Error('Could not build the character'));
+      worker.terminate();
+    };
+    worker.postMessage(detail);
+  });
+}
+
+export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options): Stage {
+  let S: State = initialState();
+  let renderer: Renderer | null = null;
+  let gesture: GestureName | null = null;
+  let startedAt = 0;
+  let visible = true;
+  let [mx, my, movedAt] = [0, 0, -Infinity];
+  let blinkAt = Infinity;
+  let startTimer = 0;
+
+  const flat = (): void => {
+    renderer = null;
+    box.classList.add('flat', 'ready');
+  };
+  const small = matchMedia('(max-width: 700px)').matches;
+  loadModel(small ? 0.6 : 0.8)
+    .then((model) => {
+      renderer = createRenderer(canvas, model);
+      if (!renderer) return flat();
+      box.classList.add('ready');
+      if (!still) startTimer = window.setTimeout(() => act('wave'), 700);
+    })
+    .catch(flat);
+  canvas.addEventListener('webglcontextlost', flat);
+
+  // ---- Gestures ----
+  let endTimer = 0;
+  function rest(): void {
+    gesture = null;
+    bubble.classList.remove('on');
+  }
+  function act(name: GestureName): void {
+    clearTimeout(startTimer);
+    clearTimeout(endTimer);
+    gesture = name;
+    startedAt = performance.now();
+    bubble.textContent = GESTURES[name].say;
+    bubble.classList.add('on');
+    // With reduced motion the pose holds until the visitor asks for another one
+    if (still) return;
+    endTimer = window.setTimeout(rest, GESTURES[name].ms);
+    schedule(GESTURES[name].ms + 4200);
+  }
+
+  const next = createCycle();
+  let loopTimer = 0;
+  function schedule(ms: number): void {
+    clearTimeout(loopTimer);
+    if (still) return;
+    loopTimer = window.setTimeout(() => {
+      if (visible && !document.hidden) act(next());
+      else schedule(3000);
+    }, ms);
+  }
+  schedule(9000);
+
+  // ---- Blinking, sometimes twice ----
+  let blinkTimer = 0;
+  function blink(): void {
+    blinkAt = performance.now();
+    blinkTimer = window.setTimeout(blink, Math.random() < 0.18 ? 260 : 1900 + Math.random() * 3200);
+  }
+  if (!still) blink();
+
+  // ---- Visitor ----
+  addEventListener(
+    'pointermove',
+    (e) => {
+      // Look from the face to the pointer, not from the middle of the window
+      const r = box.getBoundingClientRect();
+      mx = Math.min(Math.max((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2), -1), 1);
+      my = Math.min(Math.max((e.clientY - (r.top + r.height * 0.35)) / (innerHeight / 2), -1), 1);
+      movedAt = performance.now();
+    },
+    { passive: true },
+  );
+  const poke = (): void => act(next());
+  box.addEventListener('click', poke);
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      poke();
+    }
+  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+  }).observe(canvas);
+
+  // ---- Loop ----
+  let last = performance.now();
+  let quality = 1;
+  let slow = 0;
+  let drawn = '';
+  function frame(now: number): void {
+    requestAnimationFrame(frame);
+    const elapsed = now - last;
+    last = now;
+    if (!renderer || !visible) return;
+
+    const width = canvas.clientWidth;
+    const pixels = Math.round(width * Math.min(devicePixelRatio, 2) * quality);
+    const height = Math.round((pixels * VIEW.height) / VIEW.width);
+    // With reduced motion there is nothing to redraw until the pose or the size changes
+    const key = still ? `${gesture} ${pixels}` : '';
+    if (still && key === drawn) return;
+    drawn = key;
+
+    // On a slow device, draw fewer pixels instead of fewer frames
+    slow = elapsed > 26 && elapsed < 200 ? slow + 1 : Math.max(slow - 0.5, 0);
+    if (slow > 24 && quality > 0.5) {
+      quality -= 0.15;
+      slow = 0;
+    }
+
+    const [px, py] = now - movedAt < 5000 ? [mx, my] : wander(now / 1000);
+    const since = now - startedAt;
+    S = step(S, { gesture, since, mx: px, my: py, still }, Math.min(elapsed / 1000, 0.05));
+    const wave = gesture ? GESTURES[gesture].wave : undefined;
+    renderer.resize(pixels, height);
+    renderer.draw(
+      skeleton(S, {
+        t: now / 1000,
+        blink: still ? 0 : blinkAmount(now - blinkAt),
+        waving: wave && since > wave.from ? wave.arm : null,
+        still,
+      }),
+    );
+    if (!still) onFrame?.(mx, my);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    act,
+    setStill(value) {
+      still = value;
+      drawn = '';
+      for (const timer of [startTimer, endTimer, blinkTimer, loopTimer]) clearTimeout(timer);
+      rest();
+      if (!still) {
+        blink();
+        schedule(6000);
+      }
+    },
+  };
+}

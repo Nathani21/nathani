@@ -15,11 +15,11 @@ reviews:
     - "!**/package-lock.json"
     - "!dist/**"
   path_instructions:
-    - path: "src/{character,mouth,mat4,sculpt}.ts"
+    - path: "src/{character,mouth,mat4,sculpt,scroll}.ts"
       instructions: >-
         Pure logic. Must not touch the DOM, window, document, WebGL or timers; time, pointer
-        position and the reduced-motion flag are passed in. Tests live in src/character.test.ts
-        and src/sculpt.test.ts. Under reduced motion (still = true) nothing may oscillate or
+        position and the reduced-motion flag are passed in. Tests live in src/character.test.ts,
+        src/sculpt.test.ts and src/scroll.test.ts. Under reduced motion (still = true) nothing may oscillate or
         ease: poses snap and the hand never waves. Number tables in sculpt.ts are the shape of
         the model, so don't ask for named constants there.
     - path: "src/stage.ts"

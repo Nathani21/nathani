@@ -2,6 +2,7 @@ import './style.css';
 import { CREDENTIALS, formatIssued, newestFirst, safeHttpsUrl } from './credentials';
 import { REPO_DATA } from './data/repos';
 import { EDUCATION, LANGUAGES, PERSON, SKILLS, SUMMARY, describe, orderRepos, parseRepoData, projectStatus } from './resume';
+import { squeeze } from './scroll';
 import { mountCharacter } from './stage';
 
 document.documentElement.classList.add('js');
@@ -142,6 +143,33 @@ motionQuery.addEventListener('change', (e) => {
     k2.style.transform = '';
   }
 });
+
+// The first screen squeezes into a header bar while the page scrolls
+const hero = document.querySelector<HTMLElement>('.hero');
+const ticker = document.querySelector<HTMLElement>('.ticker');
+if (hero && ticker) {
+  let queued = false;
+  const fit = (): void => {
+    queued = false;
+    const style = getComputedStyle(hero);
+    const full = hero.offsetHeight;
+    // CSS decides whether there is a bar at all (not in short windows or under reduced motion)
+    const bar = style.position === 'sticky' ? full + parseFloat(style.top) : full;
+    const { progress, lift, scale } = squeeze(scrollY, full, bar, ticker.offsetHeight);
+    hero.style.setProperty('--p', progress.toFixed(4));
+    hero.style.setProperty('--lift', `${lift}px`);
+    hero.style.setProperty('--s', scale.toFixed(4));
+    hero.classList.toggle('compact', progress > 0.12);
+  };
+  const queue = (): void => {
+    if (!queued) requestAnimationFrame(fit);
+    queued = true;
+  };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  motionQuery.addEventListener('change', queue);
+  fit();
+}
 
 // Lagos clock
 const clock = el('clock');

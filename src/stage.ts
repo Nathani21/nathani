@@ -118,12 +118,7 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
       poke();
     }
   });
-  // Only saves power, so the page must work without it
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    }).observe(canvas);
-  }
+
 
   // ---- Loop ----
   let last = performance.now();
@@ -133,7 +128,9 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
   function frame(now: number): void {
     requestAnimationFrame(frame);
     // His size on screen, which shrinks with the header. There, half the frames are plenty.
-    const shown = canvas.getBoundingClientRect().width;
+    const at = canvas.getBoundingClientRect();
+    visible = at.bottom > 0 && at.top < innerHeight;
+    const shown = at.width;
     const small = shown < canvas.clientWidth * 0.5;
     const elapsed = now - last;
     if (small && elapsed < 28) return;

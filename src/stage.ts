@@ -48,8 +48,8 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
     renderer = null;
     box.classList.add('flat', 'ready');
   };
-  const small = matchMedia('(max-width: 700px)').matches;
-  loadModel(small ? 0.6 : 0.8)
+  const phone = matchMedia('(max-width: 700px)').matches;
+  loadModel(phone ? 0.6 : 0.8)
     .then((model) => {
       renderer = createRenderer(canvas, model);
       if (!renderer) return flat();
@@ -118,9 +118,7 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
       poke();
     }
   });
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-  }).observe(canvas);
+
 
   // ---- Loop ----
   let last = performance.now();
@@ -129,12 +127,18 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
   let drawn = '';
   function frame(now: number): void {
     requestAnimationFrame(frame);
+    // His size on screen, which shrinks with the header. There, half the frames are plenty.
+    const at = canvas.getBoundingClientRect();
+    visible = at.bottom > 0 && at.top < innerHeight;
+    const shown = at.width;
+    const small = shown < canvas.clientWidth * 0.5;
     const elapsed = now - last;
+    if (small && elapsed < 28) return;
     last = now;
     if (!renderer || !visible) return;
 
-    const width = canvas.clientWidth;
-    const pixels = Math.round(width * Math.min(devicePixelRatio, 2) * quality);
+    // Round up to steps of 64, so scrolling doesn't resize the canvas on every frame
+    const pixels = Math.max(Math.ceil((shown * Math.min(devicePixelRatio, 2) * quality) / 64) * 64, 64);
     const height = Math.round((pixels * VIEW.height) / VIEW.width);
     // With reduced motion there is nothing to redraw until the pose or the size changes
     const key = still ? `${gesture} ${pixels}` : '';
@@ -142,7 +146,7 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
     drawn = key;
 
     // On a slow device, draw fewer pixels instead of fewer frames
-    slow = elapsed > 26 && elapsed < 200 ? slow + 1 : Math.max(slow - 0.5, 0);
+    slow = !small && elapsed > 26 && elapsed < 200 ? slow + 1 : Math.max(slow - 0.5, 0);
     if (slow > 24 && quality > 0.5) {
       quality -= 0.15;
       slow = 0;

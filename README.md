@@ -27,6 +27,7 @@ The site has no analytics, no cookies and no forms, and it saves nothing in your
 ## Features
 
 - A 3D clay-style character of me, drawn live with WebGL2 and no 3D library. He breathes, blinks, follows your cursor with his eyes and then his head, and plays gestures with speech bubbles (wave, peace sign, thinking, adjusting his glasses, pointing, thumbs up)
+- The first screen squeezes into a small header as you scroll, with the character still moving in it, and grows back when you return
 - Click, tap or keyboard (Enter or Space) for the next gesture
 - Headline words rise in, the kanji stamp in, sections reveal as you scroll, and a ticker runs along the bottom of the first screen
 - **Reduced motion respected live:** if your system asks for less motion, the character stands still and poses snap instead of animating, even if you change the setting while the page is open
@@ -49,7 +50,7 @@ npm run dev
 npm test
 ```
 
-106 tests: 38 for the character's animation logic, 12 for the 3D model, 16 for the credentials data, 23 for the resume and 17 for the resume data generator.
+112 tests: 38 for the character's animation logic, 12 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 23 for the resume and 17 for the resume data generator.
 
 ## How it works
 
@@ -58,6 +59,7 @@ npm test
 - **`src/mouth.ts`** rebuilds the lips every frame from four numbers (width, opening, smile, smirk), so one expression flows into the next.
 - **`src/renderer.ts`** draws it with WebGL2: soft shadows, skin that glows a little at shadow edges, and hair made of thin shells.
 - **`src/stage.ts`** connects him to the page: the frame loop, the pointer, timers and the speech bubble. It stops drawing off screen, draws fewer pixels on slow devices, and shows a flat illustration when WebGL2 is missing.
+- **`src/scroll.ts`** works out how far the first screen has squeezed into the header. CSS does the rest with a sticky element and three variables, so nothing below it jumps.
 - **`src/credentials.ts`** holds the credentials. A test fails if any of them lacks a real `https` verification link, so a card can't go live without proof behind it.
 - **Resume data comes from GitHub.** `npm run update:resume` runs `scripts/update-repos.ts`, which reads my repos tagged with the `resume` topic and their latest releases and rebuilds `src/data/repos.ts` (only if something changed). I commit the result in a normal pull request. Tag a repo with `resume` to add it; delete it or remove the topic to drop it.
 - **Icons** are vector shapes made from Noto Sans CJK, so they look the same everywhere without loading a font.

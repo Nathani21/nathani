@@ -131,7 +131,7 @@ const lid = (side: number, up: number): Sdf => (x, y, z) => {
 };
 
 // ---- Body ----
-const neck: Sdf = (x, y, z) =>
+export const neck: Sdf = (x, y, z) =>
   smin(capsule(x, y, z, [0, -0.85, -0.12], [0, -1.62, -0.16], 0.35, 0.37), ellipsoid(x, y + 1.9, z + 0.3, 0.45, 0.42, 0.36), 0.2);
 const torsoSolid: Sdf = (x, y, z) => {
   let d = roundBox(x, y + 2.95, z + 0.12, 0.98, 1.15, 0.58, 0.45);

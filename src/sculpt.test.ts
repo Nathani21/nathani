@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { depthAt, lipLine, MOUTH_VERTICES, mouthIndices, writeMouth } from './mouth';
-import { BONE_COUNT, collar, face, faceMap, hair, handWeight, jacket, MAT, opening, sculpt, skull, smin, STRIDE, surfaceNets, torso } from './sculpt';
+import { BONE_COUNT, collar, face, faceMap, hair, handWeight, jacket, MAT, neck, opening, sculpt, skull, smin, STRIDE, surfaceNets, torso } from './sculpt';
 import type { Sdf } from './sculpt';
 
 const ball: Sdf = (x, y, z) => Math.hypot(x, y, z) - 1;
@@ -63,7 +63,11 @@ describe('the clothes', () => {
   });
 
   it('closes the shirt collar at the front, so no skin shows below it', () => {
-    expect(frontOf(collar, 0, -1.6)).toBeGreaterThan(0.2);
+    for (const x of [-0.1, 0, 0.1])
+      for (const y of [-1.6, -1.7, -1.8, -1.9, -2, -2.1, -2.2]) {
+        const cloth = Math.max(frontOf(collar, x, y), frontOf(torso, x, y));
+        expect(cloth).toBeGreaterThan(frontOf(neck, x, y));
+      }
   });
 
   it('narrows the opening toward the waist', () => {

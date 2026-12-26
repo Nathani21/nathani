@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { depthAt, lipLine, MOUTH_VERTICES, mouthIndices, writeMouth } from './mouth';
-import { BONE_COUNT, face, faceMap, hair, handWeight, MAT, sculpt, skull, smin, STRIDE, surfaceNets } from './sculpt';
+import { BONE_COUNT, collar, face, faceMap, hair, handWeight, jacket, MAT, opening, sculpt, skull, smin, STRIDE, surfaceNets, torso } from './sculpt';
 import type { Sdf } from './sculpt';
 
 const ball: Sdf = (x, y, z) => Math.hypot(x, y, z) - 1;
@@ -44,6 +44,30 @@ describe('the head', () => {
     expect(face(0, -0.22, 1.12)).toBeGreaterThan(0);
     expect(hair(0, 1.3, -0.05)).toBeLessThan(0);
     expect(hair(0, 0.55, 0.86)).toBeGreaterThan(0);
+  });
+});
+
+describe('the clothes', () => {
+  /** How far out something reaches at a point, looking from the front */
+  const frontOf = (sdf: Sdf, x: number, y: number): number => {
+    for (let z = 1; z > 0; z -= 0.005) if (sdf(x, y, z) < 0) return z;
+    return 0;
+  };
+
+  it('leaves the jacket open over the shirt', () => {
+    for (const y of [-1.9, -2.2, -2.6]) {
+      expect(frontOf(jacket, 0, y)).toBe(0);
+      expect(frontOf(torso, 0, y)).toBeGreaterThan(0);
+      expect(frontOf(jacket, opening(y) + 0.15, y)).toBeGreaterThan(frontOf(torso, opening(y) + 0.15, y));
+    }
+  });
+
+  it('closes the shirt collar at the front, so no skin shows below it', () => {
+    expect(frontOf(collar, 0, -1.6)).toBeGreaterThan(0.2);
+  });
+
+  it('narrows the opening toward the waist', () => {
+    expect(opening(-2.9)).toBeLessThan(opening(-1.7));
   });
 });
 

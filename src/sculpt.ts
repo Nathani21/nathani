@@ -8,7 +8,7 @@ export type Sdf = (x: number, y: number, z: number) => number;
 type P3 = [number, number, number];
 
 export const MAT = {
-  skin: 0, eye: 1, hair: 2, brow: 3, shirt: 4, frame: 5, metal: 6, lips: 7, mouth: 8, button: 9, lid: 10, lens: 11, sleeve: 12, collar: 13,
+  skin: 0, eye: 1, hair: 2, brow: 3, shirt: 4, frame: 5, metal: 6, lips: 7, mouth: 8, button: 9, lid: 10, lens: 11, sleeve: 12, collar: 13, jacket: 14, rib: 15,
 } as const;
 
 /** Bone numbers. Each arm uses 13 in a row: upper, fore, hand, then two per finger (thumb first). */
@@ -132,7 +132,7 @@ const lid = (side: number, up: number): Sdf => (x, y, z) => {
 
 // ---- Body ----
 const neck: Sdf = (x, y, z) =>
-  smin(capsule(x, y, z, [0, -0.85, -0.12], [0, -1.62, -0.16], 0.35, 0.37), ellipsoid(x, y + 1.9, z + 0.07, 0.5, 0.42, 0.44), 0.2);
+  smin(capsule(x, y, z, [0, -0.85, -0.12], [0, -1.62, -0.16], 0.35, 0.37), ellipsoid(x, y + 1.9, z + 0.3, 0.45, 0.42, 0.36), 0.2);
 const torsoSolid: Sdf = (x, y, z) => {
   let d = roundBox(x, y + 2.95, z + 0.12, 0.98, 1.15, 0.58, 0.45);
   d = smin(d, capsule(Math.abs(x), y, z, [0, -1.72, -0.16], [0.86, -1.98, -0.14], 0.3, 0.37), 0.28);
@@ -140,13 +140,12 @@ const torsoSolid: Sdf = (x, y, z) => {
 };
 export const torso: Sdf = (x, y, z) => {
   const folds = 0.012 * Math.sin(y * 7 + Math.abs(x) * 5) * smoothstep(0.4, 0.9, Math.abs(x));
-  const placket = 0.014 * smoothstep(0.1, 0.08, Math.abs(x)) * smoothstep(-2.0, -2.12, y);
-  // Open V at the throat
-  const vee = Math.max(Math.abs(x) * 0.92 - (y + 2.1) * 0.36, 0.05 - z);
-  const hole = Math.min(Math.max(Math.hypot(x, z + 0.14) - 0.4, -1.66 - y), vee);
+  const placket = 0.014 * smoothstep(0.13, 0.06, Math.abs(x)) * smoothstep(-1.6, -1.7, y);
+  // Buttoned up: the only opening is for the neck
+  const hole = Math.max(Math.hypot(x, z + 0.14) - 0.36, -1.62 - y);
   return smax(torsoSolid(x, y, z) - folds - placket, -hole, 0.05);
 };
-/** A folded collar: a flared band around the neck, longer at the two front points */
+/** The shirt's folded collar: a flared band around the neck, longer at the two front points */
 export const collar: Sdf = (x, y, z) => {
   const [cz, ax] = [z + 0.14, Math.abs(x)];
   const a = Math.atan2(ax, cz);
@@ -161,8 +160,9 @@ export const collar: Sdf = (x, y, z) => {
   const t = clamp((pr * dr + py * dy) / n, 0, len);
   const leaf = Math.hypot(pr - (dr / n) * t, py - (dy / n) * t) - 0.035;
   const stand = Math.hypot(r - 0.415, Math.max(Math.abs(y - top + 0.12) - 0.12, 0)) - 0.032;
-  const gap = 0.09 + 0.36 * clamp(t / 0.64, 0, 1) - 0.02;
-  return smax(Math.min(leaf, stand), (gap - a) * 0.55, 0.03) * 0.9;
+  const gap = 0.02 + 0.3 * clamp(t / 0.64, 0, 1);
+  // The band closes at the front; only the folded points part
+  return Math.min(smax(leaf, (gap - a) * 0.55, 0.03), stand) * 0.9;
 };
 const buttons: Sdf = (x, y, z) => {
   let d = 9;
@@ -173,16 +173,34 @@ const buttons: Sdf = (x, y, z) => {
   return d;
 };
 
+// ---- Varsity jacket, worn open over the shirt ----
+/** Distance from the middle of the neck */
+const fromNeck = (x: number, z: number): number => Math.hypot(x, z + 0.14);
+/** Half the width of the open front, narrower toward the waist. renderer.ts uses the same numbers. */
+export const opening = (y: number): number => 0.5 - 0.16 * smoothstep(-1.7, -2.9, y);
+export const jacket: Sdf = (x, y, z) => {
+  const folds = 0.016 * Math.sin(y * 6 + Math.abs(x) * 4) * smoothstep(0.5, 0.95, Math.abs(x));
+  const front = Math.max(Math.abs(x) - opening(y), -z - 0.05);
+  const d = smax(torsoSolid(x, y, z) - 0.075 - folds, -front, 0.05);
+  return smax(d, -Math.max(fromNeck(x, z) - 0.5, -2.2 - y), 0.05);
+};
+/** Ribbed band standing up around the back and sides of the neck */
+const jacketCollar: Sdf = (x, y, z) => {
+  const [a, u] = [Math.abs(fromNeck(x, z) - 0.56) - 0.03, Math.abs(torsoSolid(x, y, z) - 0.11) - 0.07];
+  const d = Math.hypot(Math.max(a, 0), Math.max(u, 0)) + Math.min(Math.max(a, u), 0) - 0.035;
+  return smax(Math.max(d, -2.3 - y), -Math.max(Math.abs(x) - opening(y) + 0.02, -z - 0.05), 0.04);
+};
+
 // ---- Arm, hanging straight down from the shoulder ----
 const CUFF_TOP = -(ARM.upper + ARM.fore) + 0.2;
 export const sleeve: Sdf = (x, y, z) => {
   const elbow = -ARM.upper;
-  const r0 = 0.35 - 0.07 * smoothstep(0, elbow, y) - 0.03 * smoothstep(elbow, CUFF_TOP, y);
+  const r0 = 0.405 - 0.07 * smoothstep(0, elbow, y) - 0.03 * smoothstep(elbow, CUFF_TOP, y);
   const folds = 0.014 * Math.sin(y * 24 + x * 6) * Math.exp(-(((y - elbow) / 0.26) ** 2)) + 0.012 * Math.sin(y * 19 + z * 7) * smoothstep(CUFF_TOP + 0.3, CUFF_TOP, y);
   const r = Math.hypot(x, z);
   let d = y > 0 ? Math.hypot(r, y) - r0 : Math.max(r - r0 - folds, CUFF_TOP - y);
   // Cuff: a wider band with a hollow end
-  const cuff = Math.hypot(Math.max(Math.abs(r - 0.225) - 0.035, 0), Math.max(Math.abs(y - CUFF_TOP + 0.08) - 0.1, 0)) - 0.02;
+  const cuff = Math.hypot(Math.max(Math.abs(r - 0.235) - 0.04, 0), Math.max(Math.abs(y - CUFF_TOP + 0.08) - 0.1, 0)) - 0.02;
   d = smin(d, cuff, 0.025);
   return d;
 };
@@ -299,6 +317,8 @@ export function parts(detail = 1): Part[] {
     { sdf: brow(1), min: [0, 0.25, 0.5], max: [0.7, 0.55, 1.1], cell: c(0.018), mat: MAT.brow, weight: only(BONE.browL), around: () => 9 },
     { sdf: torso, min: [-1.4, -4.2, -0.85], max: [1.4, -1.3, 0.75], cell: c(0.042), mat: MAT.shirt, weight: only(BONE.torso), around: bodyAround },
     { sdf: collar, min: [-1.0, -2.2, -1.1], max: [1.0, -1.25, 0.85], cell: c(0.022), mat: MAT.collar, weight: only(BONE.torso), around: bodyAround },
+    { sdf: jacket, min: [-1.5, -4.2, -0.95], max: [1.5, -1.2, 0.8], cell: c(0.034), mat: MAT.jacket, weight: only(BONE.torso), around: (x, y, z) => Math.min(jacket(x, y, z), jacketCollar(x, y, z), neck(x, y, z), face(x, y, z)) },
+    { sdf: jacketCollar, min: [-0.9, -2.3, -1.0], max: [0.9, -1.0, 0.8], cell: c(0.024), mat: MAT.rib, weight: only(BONE.torso), around: (x, y, z) => Math.min(jacket(x, y, z), neck(x, y, z), face(x, y, z)) },
     { sdf: buttons, min: [-0.1, -2.75, 0.4], max: [0.1, -2.05, 0.56], cell: c(0.014), mat: MAT.button, weight: only(BONE.torso), around: () => 9 },
     { sdf: sleeve, min: [-0.45, -1.8, -0.45], max: [0.45, 0.45, 0.45], cell: c(0.032), mat: MAT.sleeve, weight: (_x, y) => [0, 1, smoothstep(-ARM.upper + 0.24, -ARM.upper - 0.24, y)], around: sleeve, arm: 'R' },
     { sdf: hand, min: [-0.55, -0.95, -0.2], max: [0.4, 0.3, 0.25], cell: c(0.022), mat: MAT.skin, weight: handWeight, around: handAround, arm: 'R' },

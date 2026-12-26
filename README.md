@@ -50,11 +50,11 @@ npm run dev
 npm test
 ```
 
-112 tests: 38 for the character's animation logic, 12 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 23 for the resume and 17 for the resume data generator.
+115 tests: 38 for the character's animation logic, 15 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 23 for the resume and 17 for the resume data generator.
 
 ## How it works
 
-- **`src/sculpt.ts`** is the 3D model, written as math. Each part (skull, nose, afro, glasses, collar, hands) is a signed distance function, which melts shapes together like clay. Surface nets turn them into triangles, in a Web Worker, when the page loads, so there is no model file to download.
+- **`src/sculpt.ts`** is the 3D model, written as math. Each part (skull, nose, afro, glasses, varsity jacket, hands) is a signed distance function, which melts shapes together like clay. Surface nets turn them into triangles, in a Web Worker, when the page loads, so there is no model file to download.
 - **`src/character.ts`** holds the animation as pure functions with no DOM access. A gesture is a few key poses; damped springs carry every joint between them, so he anticipates, overshoots and settles. Arms are placed with two-bone inverse kinematics. Time, pointer position and the reduced-motion setting are passed in, which keeps it testable.
 - **`src/mouth.ts`** rebuilds the lips every frame from four numbers (width, opening, smile, smirk), so one expression flows into the next.
 - **`src/renderer.ts`** draws it with WebGL2: soft shadows, skin that glows a little at shadow edges, and hair made of thin shells.

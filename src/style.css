@@ -3,7 +3,7 @@
    PICTURE: 職人 (shokunin) in red, a clay-style me (glasses, low afro, pinstripe shirt) that waves, points and reacts
    COLOUR and TYPE: white field, signal red #ff1200, ink black, electric violet; Inter Tight + Noto Sans JP + Courier Prime ticker
    LAYOUT: corner links, split headline, centered kanji + character, black ticker, then work and contact */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0d);--ink:light-dark(#0b0b0b,#f4f4f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e8e8e8,#242426);--red:#ff1200;--red-ink:light-dark(#d40f00,#ff4a3a);--vio:#4a1fff;--card:light-dark(#f4f4f4,#18181a);--ease:cubic-bezier(.2,.9,.25,1.15)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0d);--ink:light-dark(#0b0b0b,#f4f4f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e8e8e8,#242426);--red:#ff1200;--kanji:light-dark(#ffd0cc,#5a0e09);--red-ink:light-dark(#d40f00,#ff4a3a);--vio:#4a1fff;--card:light-dark(#f4f4f4,#18181a);--ease:cubic-bezier(.2,.9,.25,1.15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;--hero:max(100svh,560px);--bar:clamp(168px,26svh,236px)}
@@ -23,7 +23,7 @@ nav a{text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1
 .w>span{display:inline-block;animation:rise .9s var(--ease) both;animation-delay:calc(var(--i)*60ms + 150ms)}
 @keyframes rise{from{transform:translateY(110%)}}
 .stage{position:relative}
-.kanji{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:2vw;font:900 clamp(150px,34vw,560px)/1 "Noto Sans JP",sans-serif;color:var(--red);user-select:none;transform:translateY(-4%);transform-origin:50% 100%;scale:var(--s)}
+.kanji{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:2vw;font:900 clamp(150px,34vw,560px)/1 "Noto Sans JP",sans-serif;color:var(--kanji);user-select:none;transform:translateY(-4%);transform-origin:50% 100%;scale:var(--s)}
 .kw{display:block;animation:stamp 1s var(--ease) both}
 .kw:nth-child(2){animation-delay:.12s}
 @keyframes stamp{from{transform:translateY(18%) scale(.82);opacity:0;filter:blur(8px)}}

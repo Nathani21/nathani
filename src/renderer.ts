@@ -91,6 +91,11 @@ float shadow(){
 /** A thin line at x = at, antialiased */
 float line(float x, float at, float w){ float d = abs(x - at) - w, a = fwidth(x) * .75 + 1e-5; return 1. - smoothstep(-a, a, d); }
 
+/** Fills a shape given its distance, antialiased */
+float ink(float d){ float a = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-a, a, d); }
+float bar(vec2 p, vec2 c, vec2 h){ vec2 q = abs(p - c) - h; return max(q.x, q.y); }
+float stroke(vec2 p, vec2 a, vec2 b, float w){ p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)) - w; }
+
 void main(){
   vec3 N = normalize(vNormal), V = normalize(uEye - vWorld), L = normalize(uLight);
   if(!gl_FrontFacing) N = -N;
@@ -134,7 +139,7 @@ void main(){
   } else if(vMat == ${MAT.brow}){
     albedo = lin(vec3(.15, .1, .08)) * (.75 + .5 * noise(vRest * vec3(40., 90., 40.)));
     rough = .8; spec = .1; sheen = .15; wrap = vec3(.3);
-  } else if(vMat == ${MAT.shirt} || vMat == ${MAT.sleeve} || vMat == ${MAT.collar}){
+  } else if(vMat == ${MAT.shirt} || vMat == ${MAT.collar}){
     albedo = lin(vec3(.875, .875, .865));
     float u = vMat == ${MAT.sleeve} ? atan(vRest.x, vRest.z) * .32 : vRest.x;
     if(vMat == ${MAT.collar}) u = atan(vRest.x, vRest.z + .14) * .62 + .09;
@@ -146,6 +151,38 @@ void main(){
     N = normalize(N + vec3(weave * .05 * near, 0.));
     N = normalize(N + (vec3(noise(vRest * 4.5), noise(vRest * 4.5 + 9.), .5) - .5) * .28);
     rough = .85; spec = .08; wrap = vec3(.1); ao *= ao;
+  } else if(vMat == ${MAT.jacket} || vMat == ${MAT.rib} || vMat == ${MAT.sleeve}){
+    // Varsity jacket: black wool body, white leather sleeves, striped ribbing, snaps and an N
+    vec3 wool = lin(vec3(.115, .115, .125)), white = lin(vec3(.92, .92, .91));
+    if(vMat == ${MAT.jacket}){
+      albedo = wool * (.88 + .24 * noise(vRest * 70.));
+      float open = .5 - .16 * (1. - smoothstep(-2.9, -1.7, vRest.y));
+      float edge = abs(vRest.x) - open;
+      if(vRest.z > 0.){
+        vec2 q = vec2(vRest.x > 0. ? edge - .07 : 9., mod(vRest.y + .2, .34) - .17);
+        float snap = length(q) - .032;
+        albedo = mix(albedo, white, ink(snap));
+        vec2 n = (vRest.xy - vec2(.76, -2.27)) / .13;
+        float letter = min(min(bar(n, vec2(-.62, 0.), vec2(.2, 1.)), bar(n, vec2(.62, 0.), vec2(.2, 1.))), stroke(n, vec2(-.6, .82), vec2(.6, -.82), .2));
+        letter = max(letter, abs(n.y) - 1.);
+        albedo = mix(albedo, lin(vec3(.70, .10, .08)), ink(letter - .16));
+        albedo = mix(albedo, white, ink(letter));
+      }
+      rough = .9; spec = .05; sheen = .45; wrap = vec3(.2);
+      N = normalize(N + (vec3(noise(vRest * 60.), noise(vRest * 60. + 9.), .5) - .5) * .3);
+    } else if(vMat == ${MAT.sleeve} && vRest.y > -1.48){
+      // White leather, shaded toward its edges so it doesn't vanish on a white page
+      albedo = lin(vec3(.86, .86, .87)) * (.95 + .1 * noise(vRest * 25.)) * mix(.38, 1., smoothstep(.0, .75, dot(N, V)));
+      rough = .42; spec = .4; wrap = vec3(.14);
+    } else {
+      float t = vMat == ${MAT.rib} ? atan(vRest.x, vRest.z + .14) * 26. : atan(vRest.x, vRest.z) * 12.;
+      float h = vMat == ${MAT.rib} ? 9. : vRest.y + 1.56;
+      albedo = mix(wool, white, line(abs(h), .035, .012));
+      if(vMat == ${MAT.rib}) albedo = mix(wool, white, line(length(vec2(vRest.x, vRest.z + .14)), .56, .012));
+      albedo *= .8 + .3 * smoothstep(-.4, .6, sin(t * 2.));
+      rough = .9; spec = .05; sheen = .3; wrap = vec3(.2);
+    }
+    N = normalize(N + (vec3(noise(vRest * 4.5), noise(vRest * 4.5 + 9.), .5) - .5) * .24);
   } else if(vMat == ${MAT.frame}){
     albedo = vec3(.012, .012, .014); rough = .22; spec = .75;
   } else if(vMat == ${MAT.metal}){
@@ -194,7 +231,7 @@ void main(){
   lit += box * spec * (1. - rough) * (.10 + .5 * pow(1. - nv, 4.)) * mix(ao, 1., .3);
   // Rim light keeps him readable on the dark page
   float rim = pow(1. - nv, 3.2) * smoothstep(-.35, .6, N.y + abs(N.x) * .5);
-  lit += rim * (albedo * .9 + .035) * mix(ao, 1., .3) * (wrap.r == .1 ? .25 : 1.1);
+  if(vMat != ${MAT.sleeve}) lit += rim * (albedo * .9 + .035) * mix(ao, 1., .3) * (wrap.r == .1 ? .25 : 1.1);
   lit += sheen * pow(1. - nv, 2.5) * albedo * 1.6;
   lit += glow;
 

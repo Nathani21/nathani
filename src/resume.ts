@@ -61,7 +61,7 @@ export const BLURBS: Readonly<Record<string, string>> = {
   portfolens:
     'Stock portfolio dashboard where you ask a question and an AI agent decides which components to show, rendered with Google’s A2UI protocol. FastAPI on Render, Next.js on Vercel; live demo on sample prices.',
   glyphchat:
-    'End-to-end encrypted, emoji-only messenger with a retro pager look. AES-256-GCM in the browser with the key only in the invite link, so the relay (Node, WebSockets, Redis) sees nothing but ciphertext.',
+    'End-to-end encrypted, emoji-only messenger with a retro pager look. AES-256-GCM in the browser, single-use invites and encrypted history; the relay (Node, WebSockets, Redis) can’t read messages. 286 tests.',
   subnaira:
     'Mobile subscription tracker for Nigeria: every subscription in naira, dollar charges at your own rate, reminders before each charge. React Native (Expo).',
   'floor-control':

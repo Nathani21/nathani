@@ -102,7 +102,7 @@ stagger(el('creds'));
 
 // Ticker
 const story =
-  'somewhere in japan there is a word for people like this: shokunin, the craftsperson who repeats one small thing until it is right. i am trying to build software that way. a pull request at a time, tests before features, a green check before a merge, and a look at the live site on my phone after every deploy. so far: a portfolio dashboard an ai agent lays out an emoji-only messenger, and a floor controller for multi-agent ai chat. next: a skill that catches cryptography mistakes. built in lagos, shipped to the internet.';
+  'somewhere in japan there is a word for people like this: shokunin, the craftsperson who repeats one small thing until it is right. i am trying to build software that way. a pull request at a time, tests before features, a green check before a merge, and a look at the live site on my phone after every deploy. so far: a portfolio dashboard an ai agent lays out, an emoji-only messenger, and a floor controller for multi-agent ai chat. next: a skill that catches cryptography mistakes. built in lagos, shipped to the internet.';
 el('tick').innerHTML = `<span>${story}</span><span aria-hidden="true">${story}</span>`;
 
 // Scroll reveals

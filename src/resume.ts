@@ -51,7 +51,7 @@ export const EDUCATION = {
 export const LANGUAGES = 'English (fluent). Interested in French and Japanese.';
 
 /** Order projects appear in; repos not listed here follow, A to Z */
-export const PROJECT_ORDER = ['portfolens', 'glyphchat', 'subnaira', 'floor-control', 'keysmith'];
+export const PROJECT_ORDER = ['portfolens', 'glyphchat', 'floor-control', 'subnaira', 'keysmith', 'salut', 'pelagic-cartographer', 'shizuka', 'nathani', 'aman-concierge'];
 
 /**
  * Hand-written lines that replace a repo's GitHub description on the resume.

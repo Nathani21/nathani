@@ -4,6 +4,14 @@ export const REPO_DATA: unknown = {
   "updated": "2026-12-27",
   "repos": [
     {
+      "name": "aman-concierge",
+      "url": "https://github.com/Nathani21/aman-concierge",
+      "description": "Independent concept prototype: a real-time interactive AI concierge (LiveKit + Synthesia + Vite/TypeScript) for curating Aman sanctuaries.",
+      "homepage": null,
+      "language": "TypeScript",
+      "release": null
+    },
+    {
       "name": "floor-control",
       "url": "https://github.com/Nathani21/floor-control",
       "description": "A floor controller for multi-agent LLM chat: decides which AI speaks next (or none), so agents stop talking over each other. Compares round-robin, addressee-first, bidding and CSMA-style strategies.",
@@ -43,6 +51,14 @@ export const REPO_DATA: unknown = {
         "tag": "v1.1",
         "date": "2026-12-27"
       }
+    },
+    {
+      "name": "pelagic-cartographer",
+      "url": "https://github.com/Nathani21/pelagic-cartographer",
+      "description": "Browser-based maritime cartography game: stay aboard a small boat, map coastal statues & ruins, and resist siren calls.",
+      "homepage": "https://pelagic-cartographer.vercel.app",
+      "language": "TypeScript",
+      "release": null
     },
     {
       "name": "portfolens",

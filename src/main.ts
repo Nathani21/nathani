@@ -25,8 +25,16 @@ for (const node of document.querySelectorAll<HTMLElement>('.split')) {
   node.innerHTML = (node.textContent ?? '')
     .trim()
     .split(' ')
-    .map((w) => `<span class="w"><span style="--i:${wordIndex++}">${esc(w)}</span></span>`)
+    .map((w) => `<span class="w"><span>${esc(w)}</span></span>`)
     .join(' ');
+  for (const word of node.querySelectorAll<HTMLElement>('.w > span')) word.style.setProperty('--i', String(wordIndex++));
+}
+
+/** Reveal a list one item after another. Set from code, because the security policy blocks style attributes. */
+function stagger(list: HTMLElement): void {
+  [...list.querySelectorAll<HTMLElement>(':scope > .rv')].forEach((item, i) => {
+    item.style.transitionDelay = `${i * 80}ms`;
+  });
 }
 
 // Projects
@@ -38,22 +46,24 @@ const projects: Project[] = [
   { n: 'keysmith', d: 'An agent skill that audits code for cryptography mistakes, explains each one and fixes it with a test.', s: 'Python · agent skill', t: 'in progress', u: 'https://github.com/Nathani21/keysmith' },
 ];
 el('rows').innerHTML = projects
-  .map((p, i) => {
+  .map((p) => {
     const live = p.t === 'live';
-    return `<a class="row rv" style="transition-delay:${i * 80}ms" href="${esc(p.u)}"><h3>${esc(p.n)}</h3><p>${esc(p.d)}<small>${esc(p.s)}</small></p><span class="tag ${live ? 'live' : ''}">${esc(p.t)}${live ? ' ↗' : ''}</span></a>`;
+    return `<a class="row rv" href="${esc(p.u)}"><h3>${esc(p.n)}</h3><p>${esc(p.d)}<small>${esc(p.s)}</small></p><span class="tag ${live ? 'live' : ''}">${esc(p.t)}${live ? ' ↗' : ''}</span></a>`;
   })
   .join('');
+stagger(el('rows'));
 
 // Credentials wall
 el('creds').innerHTML = newestFirst(CREDENTIALS)
-  .map((c, i) => {
+  .map((c) => {
     const url = safeHttpsUrl(c.verifyUrl);
     const verify = url
       ? `<a class="verify" href="${esc(url)}" target="_blank" rel="noopener noreferrer">verify ↗</a>`
       : '';
-    return `<article class="cred rv" style="transition-delay:${i * 80}ms"><span class="seal" aria-hidden="true">証</span><div><h3>${esc(c.title)}</h3><p>${esc(c.issuer)}</p><p class="kind">${esc(c.kind)} · <time datetime="${esc(c.issued)}">${esc(formatIssued(c.issued))}</time></p></div>${verify}</article>`;
+    return `<article class="cred rv"><span class="seal" aria-hidden="true">証</span><div><h3>${esc(c.title)}</h3><p>${esc(c.issuer)}</p><p class="kind">${esc(c.kind)} · <time datetime="${esc(c.issued)}">${esc(formatIssued(c.issued))}</time></p></div>${verify}</article>`;
   })
   .join('');
+stagger(el('creds'));
 
 // Resume
 {

@@ -50,7 +50,7 @@ npm run dev
 npm test
 ```
 
-115 tests: 38 for the character's animation logic, 15 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 23 for the resume and 17 for the resume data generator.
+122 tests: 38 for the character's animation logic, 15 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 7 for the security headers, 23 for the resume and 17 for the resume data generator.
 
 ## How it works
 
@@ -62,11 +62,11 @@ npm test
 - **`src/scroll.ts`** works out how far the first screen has squeezed into the header. CSS does the rest with a sticky element and three variables, so nothing below it jumps.
 - **`src/credentials.ts`** holds the credentials. A test fails if any of them lacks a real `https` verification link, so a card can't go live without proof behind it.
 - **Resume data comes from GitHub.** `npm run update:resume` runs `scripts/update-repos.ts`, which reads my repos tagged with the `resume` topic and their latest releases and rebuilds `src/data/repos.ts` (only if something changed). I commit the result in a normal pull request. Tag a repo with `resume` to add it; delete it or remove the topic to drop it.
+- **`vercel.json`** sends the security headers. The Content Security Policy blocks everything except this site's own files and Google Fonts, and tests keep it strict and keep inline styles and scripts out of the page.
 - **Icons** are vector shapes made from Noto Sans CJK, so they look the same everywhere without loading a font.
 
 ## Roadmap
 
-- Security headers (a strict Content Security Policy)
 - Career-path flashcards
 - A visitor dashboard across my projects
 

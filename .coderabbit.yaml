@@ -56,6 +56,11 @@ reviews:
       instructions: >-
         Contact links are GitHub, X and email only; flag any other social link. Keep the character
         SVG accessible: the clickable wrapper keeps role="button", tabindex="0" and an aria-label.
+    - path: "vercel.json"
+      instructions: >-
+        Security headers for every response. Never add 'unsafe-inline', 'unsafe-eval', a wildcard
+        or a new host unless the page needs it and the PR says why. Tests live in
+        src/security-headers.test.ts.
     - path: "src/style.css"
       instructions: >-
         Check layouts at 360px wide for sideways scrolling. Every animation and transition must be

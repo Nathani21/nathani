@@ -13,7 +13,7 @@ My personal site: an animated version of me in front of a giant 職人, my proje
 Move your cursor and his eyes follow it. Click him, or press **say hi**, for a new gesture.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="The animated character waving in front of the red kanji 職人" width="720">
+  <img src="docs/demo.gif" alt="A 3D character in a black varsity jacket waves, gives a peace sign, then shrinks into the header as the page scrolls" width="720">
 </p>
 
 ## What 職人 means

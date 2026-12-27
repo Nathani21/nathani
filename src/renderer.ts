@@ -139,28 +139,15 @@ void main(){
   } else if(vMat == ${MAT.brow}){
     albedo = lin(vec3(.15, .1, .08)) * (.75 + .5 * noise(vRest * vec3(40., 90., 40.)));
     rough = .8; spec = .1; sheen = .15; wrap = vec3(.3);
-  } else if(vMat == ${MAT.shirt} || vMat == ${MAT.collar}){
-    albedo = lin(vec3(.875, .875, .865));
-    float u = vMat == ${MAT.sleeve} ? atan(vRest.x, vRest.z) * .32 : vRest.x;
-    if(vMat == ${MAT.collar}) u = atan(vRest.x, vRest.z + .14) * .62 + .09;
-    float s = abs(fract(u / .3 + .5) - .5) * .3;
-    float thread = .9 + .1 * step(.35, fract(vRest.y * 26.));
-    albedo = mix(albedo, lin(vec3(.20, .21, .27)), (line(s, .018, .0072) * .95 + line(s, .062, .003) * .5) * thread);
-    vec2 weave = vec2(sin(u * 260.), sin(vRest.y * 260.));
-    float near = 1. - smoothstep(.3, 1.4, fwidth(vRest.y * 260.));
-    N = normalize(N + vec3(weave * .05 * near, 0.));
-    N = normalize(N + (vec3(noise(vRest * 4.5), noise(vRest * 4.5 + 9.), .5) - .5) * .28);
-    rough = .85; spec = .08; wrap = vec3(.1); ao *= ao;
   } else if(vMat == ${MAT.jacket} || vMat == ${MAT.rib} || vMat == ${MAT.sleeve}){
-    // Varsity jacket: black wool body, white leather sleeves, striped ribbing, snaps and an N
-    vec3 wool = lin(vec3(.115, .115, .125)), white = lin(vec3(.92, .92, .91));
+    // Varsity jacket, all black: wool body, leather sleeves, ribbing with white stripes, snaps and an N
+    vec3 wool = lin(vec3(.15, .15, .165)), white = lin(vec3(.92, .92, .91));
     if(vMat == ${MAT.jacket}){
       albedo = wool * (.88 + .24 * noise(vRest * 70.));
-      float open = .5 - .16 * (1. - smoothstep(-2.9, -1.7, vRest.y));
-      float edge = abs(vRest.x) - open;
       if(vRest.z > 0.){
-        vec2 q = vec2(vRest.x > 0. ? edge - .07 : 9., mod(vRest.y + .2, .34) - .17);
-        float snap = length(q) - .032;
+        // The front edge, with a row of snaps beside it
+        albedo *= 1. - .75 * line(vRest.x, 0., .006);
+        float snap = length(vec2(vRest.x - .075, mod(vRest.y + .2, .34) - .17)) - .032;
         albedo = mix(albedo, white, ink(snap));
         vec2 n = (vRest.xy - vec2(.76, -2.27)) / .13;
         float letter = min(min(bar(n, vec2(-.62, 0.), vec2(.2, 1.)), bar(n, vec2(.62, 0.), vec2(.2, 1.))), stroke(n, vec2(-.6, .82), vec2(.6, -.82), .2));
@@ -171,14 +158,14 @@ void main(){
       rough = .9; spec = .05; sheen = .45; wrap = vec3(.2);
       N = normalize(N + (vec3(noise(vRest * 60.), noise(vRest * 60. + 9.), .5) - .5) * .3);
     } else if(vMat == ${MAT.sleeve} && vRest.y > -1.48){
-      // White leather, shaded toward its edges so it doesn't vanish on a white page
-      albedo = lin(vec3(.86, .86, .87)) * (.95 + .1 * noise(vRest * 25.)) * mix(.38, 1., smoothstep(.0, .75, dot(N, V)));
-      rough = .42; spec = .4; wrap = vec3(.14);
+      // Leather is smoother than wool, so it catches the light
+      albedo = wool * (.94 + .12 * noise(vRest * 25.));
+      rough = .42; spec = .6; wrap = vec3(.2);
     } else {
       float t = vMat == ${MAT.rib} ? atan(vRest.x, vRest.z + .14) * 26. : atan(vRest.x, vRest.z) * 12.;
       float h = vMat == ${MAT.rib} ? 9. : vRest.y + 1.56;
       albedo = mix(wool, white, line(abs(h), .035, .012));
-      if(vMat == ${MAT.rib}) albedo = mix(wool, white, line(length(vec2(vRest.x, vRest.z + .14)), .56, .012));
+      if(vMat == ${MAT.rib}) albedo = mix(wool, white, line(length(vec2(vRest.x, vRest.z + .14)), .49, .012));
       albedo *= .8 + .3 * smoothstep(-.4, .6, sin(t * 2.));
       rough = .9; spec = .05; sheen = .3; wrap = vec3(.2);
     }
@@ -205,11 +192,6 @@ void main(){
     ao = mix(1., mix(.75, 1., smoothstep(.0, .05, fromTop)) * smoothstep(-.01, .035, min(fromTop, fromLow + .015)), smoothstep(.01, .05, uMouth.y));
     N = normalize(N * 0. + V + vec3(0., .25, .25)); rough = .3; spec = .3; sh = 1.;
     
-  } else if(vMat == ${MAT.button}){
-    float d = length(vRest.xy - vec2(0., vRest.y > -2.4 ? -2.18 : -2.62));
-    vec2 q = abs(vRest.xy - vec2(0., vRest.y > -2.4 ? -2.18 : -2.62));
-    albedo = lin(vec3(.86, .85, .82)) * (length(q - .012) < .007 ? .25 : 1.) * (d > .033 ? 1.05 : .95);
-    rough = .3; spec = .4;
   }
 
   float nl = dot(N, L), nv = max(dot(N, V), 0.);
@@ -231,7 +213,7 @@ void main(){
   lit += box * spec * (1. - rough) * (.10 + .5 * pow(1. - nv, 4.)) * mix(ao, 1., .3);
   // Rim light keeps him readable on the dark page
   float rim = pow(1. - nv, 3.2) * smoothstep(-.35, .6, N.y + abs(N.x) * .5);
-  if(vMat != ${MAT.sleeve}) lit += rim * (albedo * .9 + .035) * mix(ao, 1., .3) * (wrap.r == .1 ? .25 : 1.1);
+  lit += rim * (albedo * .9 + .035) * mix(ao, 1., .3) * (wrap.r == .1 ? .25 : 1.1);
   lit += sheen * pow(1. - nv, 2.5) * albedo * 1.6;
   lit += glow;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { depthAt, lipLine, MOUTH_VERTICES, mouthIndices, writeMouth } from './mouth';
-import { BONE_COUNT, collar, face, faceMap, hair, handWeight, jacket, MAT, neck, opening, sculpt, skull, smin, STRIDE, surfaceNets, torso } from './sculpt';
+import { BONE_COUNT, face, faceMap, hair, handWeight, jacket, MAT, neck, ribbing, sculpt, skull, smin, STRIDE, surfaceNets } from './sculpt';
 import type { Sdf } from './sculpt';
 
 const ball: Sdf = (x, y, z) => Math.hypot(x, y, z) - 1;
@@ -54,24 +54,26 @@ describe('the clothes', () => {
     return 0;
   };
 
-  it('leaves the jacket open over the shirt', () => {
-    for (const y of [-1.9, -2.2, -2.6]) {
-      expect(frontOf(jacket, 0, y)).toBe(0);
-      expect(frontOf(torso, 0, y)).toBeGreaterThan(0);
-      expect(frontOf(jacket, opening(y) + 0.15, y)).toBeGreaterThan(frontOf(torso, opening(y) + 0.15, y));
-    }
-  });
-
-  it('closes the shirt collar at the front, so no skin shows below it', () => {
+  it('covers the skin all the way down the closed front', () => {
     for (const x of [-0.1, 0, 0.1])
-      for (const y of [-1.6, -1.7, -1.8, -1.9, -2, -2.1, -2.2]) {
-        const cloth = Math.max(frontOf(collar, x, y), frontOf(torso, x, y));
+      for (const y of [-1.7, -1.8, -1.9, -2, -2.1, -2.3, -2.6]) {
+        const cloth = Math.max(frontOf(ribbing, x, y), frontOf(jacket, x, y));
         expect(cloth).toBeGreaterThan(frontOf(neck, x, y));
       }
   });
 
-  it('narrows the opening toward the waist', () => {
-    expect(opening(-2.9)).toBeLessThan(opening(-1.7));
+  it('wraps the ribbing around the whole neck without a gap', () => {
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) {
+      const [x, z] = [Math.sin(a) * 0.49, Math.cos(a) * 0.49 - 0.14];
+      let found = false;
+      for (let y = -1.2; y > -2.3; y -= 0.02) found ||= ribbing(x, y, z) < 0;
+      expect(found).toBe(true);
+    }
+  });
+
+  it('leaves the throat bare above the ribbing', () => {
+    expect(frontOf(neck, 0, -1.3)).toBeGreaterThan(0);
+    expect(frontOf(ribbing, 0, -1.3)).toBe(0);
   });
 });
 

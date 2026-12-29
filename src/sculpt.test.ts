@@ -135,7 +135,10 @@ describe('sculpt', () => {
       return most;
     };
     expect(longest((y) => y > 1.1)).toBeGreaterThan(0.95);
-    expect(longest((y) => y < 0.9)).toBeLessThan(0.7);
+    const atHairline = longest((y) => y < 0.9);
+    // 0 would mean no vertices matched: even the shortest strands are longer than that
+    expect(atHairline).toBeGreaterThan(0);
+    expect(atHairline).toBeLessThan(0.7);
   });
 });
 

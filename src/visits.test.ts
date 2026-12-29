@@ -59,11 +59,11 @@ describe('isSkipped', () => {
     expect(isSkipped(TOGGLE, () => store)).toBe(false);
   });
 
-  it('counts normally when the browser blocks storage', () => {
-    expect(
-      isSkipped(TOGGLE, () => {
-        throw new Error('denied');
-      }),
-    ).toBe(false);
+  it('still respects the toggle for this page load when the browser blocks storage', () => {
+    const blocked = () => {
+      throw new Error('denied');
+    };
+    expect(isSkipped(TOGGLE, blocked)).toBe(true);
+    expect(isSkipped('', blocked)).toBe(false);
   });
 });

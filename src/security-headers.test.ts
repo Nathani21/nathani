@@ -24,9 +24,10 @@ describe('security headers', () => {
     for (const name of ['base-uri', 'form-action', 'frame-ancestors']) expect(policy.get(name)).toEqual(["'none'"]);
   });
 
-  it('allow only our own code and images, plus Google Fonts', () => {
-    for (const name of ['script-src', 'worker-src', 'img-src']) expect(policy.get(name)).toEqual(["'self'"]);
+  it('allow only our own code and images, plus Google Fonts and the visit counter', () => {
+    for (const name of ['script-src', 'worker-src']) expect(policy.get(name)).toEqual(["'self'"]);
     expect(policy.get('style-src')).toEqual(["'self'", 'https://fonts.googleapis.com']);
+    expect(policy.get('img-src')).toEqual(["'self'", 'https://nathani.goatcounter.com']);
     expect(policy.get('font-src')).toEqual(['https://fonts.gstatic.com']);
   });
 

@@ -4,6 +4,7 @@ import { REPO_DATA } from './data/repos';
 import { EDUCATION, LANGUAGES, PERSON, SKILLS, SUMMARY, describe, orderRepos, parseRepoData, projectStatus } from './resume';
 import { squeeze } from './scroll';
 import { mountCharacter } from './stage';
+import { isSkipped, visitUrl } from './visits';
 
 document.documentElement.classList.add('js');
 
@@ -189,3 +190,7 @@ const tickClock = (): void => {
 };
 tickClock();
 setInterval(tickClock, 15000);
+
+// Count the visit (see visits.ts). An image request needs no script or cookies, and may fail quietly.
+const visit = visitUrl(location.host, document.referrer, isSkipped(location.hash, () => localStorage));
+if (visit) new Image().src = visit;

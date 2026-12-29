@@ -4,14 +4,14 @@
 import { lookAt, mul, ortho, perspective } from './mat4';
 import type { Vec3 } from './mat4';
 import { MOUTH_VERTICES, mouthIndices, writeMouth } from './mouth';
-import { BONE_COUNT, EYE, LENS, MAT, STRIDE } from './sculpt';
+import { BONE_COUNT, EYE, LENS, MAT, MOUTH_Y, STRIDE } from './sculpt';
 import type { Model } from './sculpt';
 import type { Drawable } from './character';
 
 /** What the canvas shows, in model units at the character's depth */
 export const VIEW = { width: 5.2, height: 4.45, centerY: -0.52, distance: 13 } as const;
 const LIGHT: Vec3 = [-0.52, 0.72, 0.86];
-const SHELLS = 15;
+const SHELLS = 11;
 
 const SKINNING = `
 uniform mat4 uBones[${BONE_COUNT}];
@@ -41,13 +41,13 @@ void main(){
     // Cheeks lift when smiling, and carry the corners of the mouth with them
     float lift = clamp(uMouth.z * 9., 0., 1.);
     vec2 c = vec2(abs(p.x) - .5, p.y + .36);
-    p += vec3(sign(p.x) * .02, .03, .05) * lift * exp(-dot(c, c) * 14.);
+    p += vec3(sign(p.x) * .03, .035, .075) * lift * exp(-dot(c, c) * 14.);
     // The chin drops when the mouth opens; the lips already include that
     if(!lips) p.y -= uMouth.y * .34 * (1. - smoothstep(-.95, -.62, p.y)) * smoothstep(.0, .5, p.z);
   }
   if(uShell > 0.){
-    // Afro strands: out along the normal, leaning up a little
-    p += (aNormal + vec3(0., .25, 0.) * uShell) * uShell * mix(.03, .085, smoothstep(-.1, .9, aPos.y));
+    // Fuzz on the curls, shorter toward the hairline (aBones.z)
+    p += (aNormal + vec3(0., .25, 0.) * uShell) * uShell * .03 * aBones.z;
   }
   vRest = aPos;
   vRaw = aNormal;
@@ -81,11 +81,11 @@ float noise(vec3 p){
              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
-float shadow(){
+float shadow(float soft){
   vec3 p = vLight.xyz * .5 + .5;
   if(p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1.) return 1.;
   float s = 0.;
-  for(int i = -2; i <= 2; i++) for(int j = -2; j <= 2; j++) s += texture(uShadowMap, vec3(p.xy + vec2(i, j) * .0034, p.z - .0025));
+  for(int i = -2; i <= 2; i++) for(int j = -2; j <= 2; j++) s += texture(uShadowMap, vec3(p.xy + vec2(i, j) * soft, p.z - .003));
   return s / 25.;
 }
 /** A thin line at x = at, antialiased */
@@ -98,22 +98,28 @@ float stroke(vec2 p, vec2 a, vec2 b, float w){ p -= a; b -= a; return length(p -
 
 void main(){
   vec3 N = normalize(vNormal), V = normalize(uEye - vWorld), L = normalize(uLight);
-  if(!gl_FrontFacing) N = -N;
+  // Seen from behind (inside a cuff). Not right at the outline, where a bent elbow would flicker.
+  if(!gl_FrontFacing && dot(N, V) < -.3) N = -N;
   vec3 albedo = vec3(.5), wrap = vec3(.12);
-  float rough = .6, spec = .25, sheen = 0., ao = vAo, sh = shadow(), glow = 0.;
+  float rough = .6, spec = .25, sheen = 0., ao = vAo, sh = 1., glow = 0.;
 
   if(vMat == ${MAT.skin} || vMat == ${MAT.lid}){
     albedo = lin(vec3(.545, .375, .285));
     float grain = noise(vRest * 9.) - .5;
     albedo *= 1. + grain * .09;
-    if(vMat == ${MAT.lid}) albedo *= .84;
+    if(vMat == ${MAT.lid}){
+      // Shaded lids with a dark lash line along the edge
+      albedo *= .86;
+      albedo = mix(albedo, vec3(.012, .008, .007), 1. - smoothstep(.012, .03, vRest.y - ${EYE.y}));
+      if(vRest.y < ${EYE.y}) albedo = lin(vec3(.47, .315, .24));
+    }
     else if(vRest.y > -1.1 && vRest.z > .4){
       // A touch more colour on the nose and cheeks
       float blush = exp(-dot(vRest.xy - vec2(0., -.23), vRest.xy - vec2(0., -.23)) * 26.) * .7
         + exp(-dot(vec2(abs(vRest.x) - .5, vRest.y + .3), vec2(abs(vRest.x) - .5, vRest.y + .3)) * 11.) * .55;
       albedo = mix(albedo, albedo * vec3(1.16, .9, .84), blush);
     }
-    wrap = vec3(.5, .3, .22); rough = .5; spec = .36;
+    wrap = vec3(.5, .3, .22); rough = .58; spec = .3;
   } else if(vMat == ${MAT.eye}){
     vec3 c = vec3(sign(vRest.x) * ${EYE.x}, ${EYE.y}, ${EYE.z});
     vec3 d = normalize(vRest - c);
@@ -121,23 +127,32 @@ void main(){
     float gx = uGaze.x - sign(vRest.x) * .1, gy = uGaze.y;
     vec3 g = vec3(sin(gx) * cos(gy), sin(gy), cos(gx) * cos(gy));
     float a = acos(clamp(dot(d, g), -1., 1.)), e = fwidth(a) + 1e-5;
-    albedo = mix(vec3(.74, .72, .69), vec3(.05, .025, .015), 1. - smoothstep(.40 - e, .40 + e, a));
-    albedo = mix(albedo, vec3(.004), 1. - smoothstep(.26 - e, .26 + e, a));
+    // Dark brown iris, lighter toward the bottom, with a darker rim
+    vec3 iris = mix(vec3(.05, .022, .011), vec3(.15, .066, .028), smoothstep(-.05, .2, dot(d - g, vec3(.35, -1., 0.))));
+    iris *= .85 + .3 * noise(vec3(atan(d.y - g.y, d.x - g.x) * 7., a * 6., 1.));
+    iris = mix(iris, vec3(.012, .007, .005), smoothstep(.36, .45, a));
+    albedo = mix(vec3(.76, .73, .69), iris, 1. - smoothstep(.45 - e, .45 + e, a));
+    albedo = mix(albedo, vec3(.004), 1. - smoothstep(.25 - e, .25 + e, a));
     vec3 h = normalize(g + vec3(-.17, .2, 0.));
-    glow = (1. - smoothstep(.075 - e, .075 + e, acos(clamp(dot(d, h), -1., 1.)))) * .95;
+    glow = (1. - smoothstep(.085 - e, .085 + e, acos(clamp(dot(d, h), -1., 1.)))) * .95;
+    vec3 h2 = normalize(g + vec3(.2, -.2, 0.));
+    glow += (1. - smoothstep(.04 - e, .04 + e, acos(clamp(dot(d, h2), -1., 1.)))) * .35;
     ao *= mix(1., .62, smoothstep(.02, .24, vRest.y - ${EYE.y}));
     wrap = vec3(.45); rough = .16; spec = .5;
   } else if(vMat == ${MAT.hair}){
-    vec3 p = vRest * 46.;
-    vec3 cell = floor(p + noise(vRest * 21.) * 1.5);
+    vec3 p = vRest * 78.;
+    vec3 cell = floor(p + noise(vRest * 30.) * 1.5);
     float r = hash(cell), h = uShell;
-    if(h > 0. && (r < h * .9 + .08 || length(fract(p + noise(vRest * 21.) * 1.5) - .5) > .92 - h * .42)) discard;
-    albedo = mix(lin(vec3(.075, .055, .05)), lin(vec3(.225, .165, .14)), h * h * .8 + r * .12);
-    ao *= mix(.5, 1., h);
-    N = normalize(N + (vec3(hash(cell + 3.), hash(cell + 7.), hash(cell + 11.)) - .5) * .75);
+    if(h > 0. && (r < h * .9 + .08 || length(fract(p + noise(vRest * 30.) * 1.5) - .5) > .92 - h * .42)) discard;
+    albedo = mix(.25, 1., vAo) * mix(lin(vec3(.085, .066, .06)), lin(vec3(.25, .19, .165)), h * .75 + r * .1);
+    ao *= mix(.75, 1., h);
+    N = normalize(N + (vec3(hash(cell + 3.), hash(cell + 7.), hash(cell + 11.)) - .5) * .4);
     rough = .7; spec = .16; wrap = vec3(.35); sheen = .22;
   } else if(vMat == ${MAT.brow}){
-    albedo = lin(vec3(.15, .1, .08)) * (.75 + .5 * noise(vRest * vec3(40., 90., 40.)));
+    // Short hairs that sweep outward
+    float hairs = noise(vec3(abs(vRest.x) * 26. + vRest.y * 60., vRest.y * 95. - abs(vRest.x) * 45., vRest.z * 20.));
+    albedo = lin(vec3(.17, .12, .1)) * (.45 + 1.1 * hairs);
+    N = normalize(N + vec3(0., hairs - .5, 0.) * .9);
     rough = .8; spec = .1; sheen = .15; wrap = vec3(.3);
   } else if(vMat == ${MAT.jacket} || vMat == ${MAT.rib} || vMat == ${MAT.sleeve}){
     // Varsity jacket, all black: wool body, leather sleeves, ribbing with white stripes, snaps and an N
@@ -160,12 +175,13 @@ void main(){
     } else if(vMat == ${MAT.sleeve} && vRest.y > -1.48){
       // Leather is smoother than wool, so it catches the light
       albedo = wool * (.94 + .12 * noise(vRest * 25.));
-      rough = .42; spec = .6; wrap = vec3(.2);
+      float grain = noise(vRest * 55.);
+      N = normalize(N + (vec3(grain, noise(vRest * 55. + 9.), .5) - .5) * .06);
+      rough = .66; spec = .22; wrap = vec3(.28);
     } else {
       float t = vMat == ${MAT.rib} ? atan(vRest.x, vRest.z + .14) * 26. : atan(vRest.x, vRest.z) * 12.;
-      float h = vMat == ${MAT.rib} ? 9. : vRest.y + 1.56;
+      float h = vMat == ${MAT.rib} ? vRest.y + 1.54 + .3 * (vRest.z + .14) - .045 : vRest.y + 1.56;
       albedo = mix(wool, white, line(abs(h), .035, .012));
-      if(vMat == ${MAT.rib}) albedo = mix(wool, white, line(length(vec2(vRest.x, vRest.z + .14)), .49, .012));
       albedo *= .8 + .3 * smoothstep(-.4, .6, sin(t * 2.));
       rough = .9; spec = .05; sheen = .3; wrap = vec3(.2);
     }
@@ -175,7 +191,8 @@ void main(){
   } else if(vMat == ${MAT.metal}){
     albedo = vec3(.42, .43, .45); rough = .25; spec = 1.6;
   } else if(vMat == ${MAT.lips}){
-    albedo = lin(vec3(.60, .355, .315)) * (.92 + .16 * noise(vRest * vec3(60., 12., 12.)));
+    // The upper lip is a little darker
+    albedo = lin(mix(vec3(.535, .325, .285), vec3(.45, .275, .24), smoothstep(-.02, .03, vRest.y - ${MOUTH_Y.toFixed(2)}))) * (.92 + .16 * noise(vRest * vec3(60., 12., 12.)));
     albedo = mix(albedo * vec3(.72, .66, .66), albedo, smoothstep(-.3, .8, vRaw.z));
     rough = .38; spec = .42; wrap = vec3(.45, .25, .2);
   } else if(vMat == ${MAT.mouth}){
@@ -184,7 +201,7 @@ void main(){
     float e = fwidth(fromTop) + 1e-5;
     float tongue = smoothstep(.0, .02, uMouth.y * .34 - fromLow + .012 * cos(s * 6.) - abs(s) * .045);
     albedo = mix(albedo, lin(vec3(.62, .27, .26)), tongue * smoothstep(.04, .08, uMouth.y) * smoothstep(.18, .26, uMouth.x));
-    float row = .082 * (1. - .35 * s * s), teeth = (1. - smoothstep(row - e, row + e, fromTop)) * (1. - smoothstep(.9, .98, abs(s)));
+    float row = .082 * (1. - .35 * s * s), teeth = (1. - smoothstep(row - e, row + e, fromTop)) * (1. - smoothstep(.8, .92, abs(s)));
     float gaps = 1. - .22 * line(abs(fract(s * uMouth.x / .088 + .5) - .5) * .088, 0., .0022) ;
     // An "o" shows no teeth
     teeth *= smoothstep(.15, .22, uMouth.x) * smoothstep(.015, .04, uMouth.y);
@@ -194,6 +211,10 @@ void main(){
     
   }
 
+  // Shadows on cloth are wider and fainter: on black, a sharp one just looks like a stain
+  bool cloth = vMat >= ${MAT.sleeve};
+  if(vMat != ${MAT.mouth}) sh = shadow(cloth ? .009 : .0034);
+  if(cloth) sh = mix(1., sh, .55);
   float nl = dot(N, L), nv = max(dot(N, V), 0.);
   vec3 diffuse = clamp((nl + wrap) / (1. + wrap), 0., 1.);
   // Shadow edges warm up on skin, where light bleeds through

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { depthAt, lipLine, MOUTH_VERTICES, mouthIndices, writeMouth } from './mouth';
-import { BONE_COUNT, face, faceMap, hair, handWeight, jacket, MAT, neck, ribbing, sculpt, skull, smin, STRIDE, surfaceNets } from './sculpt';
+import { BONE_COUNT, collarLine, curls, face, faceMap, FINGERS, hair, handWeight, jacket, MAT, neck, ribbing, sculpt, skull, smin, STRIDE, surfaceNets } from './sculpt';
 import type { Sdf } from './sculpt';
 
 const ball: Sdf = (x, y, z) => Math.hypot(x, y, z) - 1;
@@ -45,6 +45,12 @@ describe('the head', () => {
     expect(hair(0, 1.3, -0.05)).toBeLessThan(0);
     expect(hair(0, 0.55, 0.86)).toBeGreaterThan(0);
   });
+
+  it('covers the hair in curls, with gaps between them', () => {
+    const samples = Array.from({ length: 400 }, (_, i) => curls(Math.sin(i) * 0.9, 0.9 + Math.cos(i * 1.7) * 0.3, Math.cos(i) * 0.9));
+    expect(samples.every((v) => v >= 0 && v <= 1)).toBe(true);
+    expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.5);
+  });
 });
 
 describe('the clothes', () => {
@@ -71,6 +77,12 @@ describe('the clothes', () => {
     }
   });
 
+  it('keeps the collar a narrow band, not a bib', () => {
+    const z = 0.33;
+    expect(ribbing(0, collarLine(z), z)).toBeLessThan(0);
+    for (const away of [-0.25, 0.25]) expect(ribbing(0, collarLine(z) + away, z)).toBeGreaterThan(0);
+  });
+
   it('leaves the throat bare above the ribbing', () => {
     expect(frontOf(neck, 0, -1.3)).toBeGreaterThan(0);
     expect(frontOf(ribbing, 0, -1.3)).toBe(0);
@@ -80,7 +92,7 @@ describe('the clothes', () => {
 describe('handWeight', () => {
   it('moves the palm with the hand and each fingertip with its own bone', () => {
     expect(handWeight(0, -0.1, 0)[2]).toBeCloseTo(0, 1);
-    const [, tip, weight] = handWeight(-0.29, -0.67, 0);
+    const [, tip, weight] = handWeight(...FINGERS[1].tip);
     expect(tip).toBe(3 + 1 * 2 + 1);
     expect(weight).toBeCloseTo(1);
   });
@@ -109,6 +121,24 @@ describe('sculpt', () => {
     const { start, count: n } = model.hair;
     expect(n).toBeGreaterThan(0);
     for (let i = start; i < start + n; i++) expect(model.vertices[model.indices[i] * STRIDE + 6]).toBe(MAT.hair);
+  });
+
+  it('keeps the strands shorter at the hairline than on top', () => {
+    const { start, count: n } = model.hair;
+    const longest = (keep: (y: number) => boolean): number => {
+      let most = 0;
+      for (let i = start; i < start + n; i++) {
+        const v = model.indices[i] * STRIDE;
+        const [y, z, strand] = [model.vertices[v + 1], model.vertices[v + 2], model.vertices[v + 10]];
+        if (z > 0.6 && keep(y)) most = Math.max(most, strand);
+      }
+      return most;
+    };
+    expect(longest((y) => y > 1.1)).toBeGreaterThan(0.95);
+    const atHairline = longest((y) => y < 0.9);
+    // 0 would mean no vertices matched: even the shortest strands are longer than that
+    expect(atHairline).toBeGreaterThan(0);
+    expect(atHairline).toBeLessThan(0.7);
   });
 });
 

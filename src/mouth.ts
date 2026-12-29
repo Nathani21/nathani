@@ -48,8 +48,8 @@ export function lipLine(m: MouthShape, s: number): { mid: number; top: number; b
   const stretch = Math.min(0.27 / Math.max(m.wide, 0.1), 1.25);
   const thin = 1 - Math.min(m.open * 1.6, 0.35);
   // Fuller lower lip, a soft dip in the middle of the upper one
-  const upper = (0.018 + 0.036 * e * (1 - 0.14 * Math.exp(-((s / 0.16) ** 2)))) * stretch * thin;
-  const lower = (0.018 + 0.048 * e) * stretch * thin;
+  const upper = (0.009 + 0.043 * e * (1 - 0.2 * Math.exp(-((s / 0.16) ** 2)))) * stretch * thin;
+  const lower = (0.009 + 0.06 * e) * stretch * thin;
   const gap = m.open * Math.pow(e, 0.75);
   return { mid, top: mid + gap * 0.35 + upper * 0.82, bottom: mid - gap * 0.65 - lower * 0.82, upper, lower };
 }

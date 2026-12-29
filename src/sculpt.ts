@@ -17,15 +17,15 @@ export const BONE_COUNT = 34;
 
 export const EYE = { x: 0.355, y: 0.05, z: 0.7, r: 0.25 } as const;
 export const ARM = { upper: 0.86, fore: 0.82, shoulder: [0.98, -1.93, -0.1] as P3 } as const;
-export const MOUTH_Y = -0.6;
+export const MOUTH_Y = -0.64;
 
 /** Fingers in the hand's own space: wrist at the origin, fingers toward -y, palm toward +z. Thumb first. */
 export const FINGERS: { base: P3; mid: P3; tip: P3; r: number }[] = [
-  { base: [-0.15, -0.14, 0.05], mid: [-0.3, -0.27, 0.08], tip: [-0.38, -0.41, 0.09], r: 0.082 },
-  { base: [-0.16, -0.38, 0], mid: [-0.236, -0.54, 0], tip: [-0.29, -0.67, 0], r: 0.074 },
-  { base: [-0.052, -0.42, 0], mid: [-0.074, -0.6, 0], tip: [-0.092, -0.76, 0], r: 0.076 },
-  { base: [0.06, -0.41, 0], mid: [0.092, -0.58, 0], tip: [0.117, -0.72, 0], r: 0.074 },
-  { base: [0.155, -0.36, 0], mid: [0.244, -0.48, 0], tip: [0.315, -0.58, 0], r: 0.066 },
+  { base: [-0.15, -0.13, 0.05], mid: [-0.29, -0.25, 0.08], tip: [-0.36, -0.39, 0.09], r: 0.093 },
+  { base: [-0.155, -0.37, 0], mid: [-0.214, -0.53, 0], tip: [-0.252, -0.65, 0], r: 0.086 },
+  { base: [-0.05, -0.41, 0], mid: [-0.066, -0.59, 0], tip: [-0.077, -0.725, 0], r: 0.088 },
+  { base: [0.062, -0.4, 0], mid: [0.088, -0.565, 0], tip: [0.108, -0.69, 0], r: 0.085 },
+  { base: [0.16, -0.35, 0], mid: [0.226, -0.465, 0], tip: [0.276, -0.56, 0], r: 0.076 },
 ];
 
 // ---- Distance functions ----
@@ -41,87 +41,119 @@ export function smin(a: number, b: number, k: number): number {
 }
 const smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
 
+// These three run millions of times. Math.sqrt is several times faster than Math.hypot here.
 function ellipsoid(x: number, y: number, z: number, rx: number, ry: number, rz: number): number {
-  const a = Math.hypot(x / rx, y / ry, z / rz);
-  const b = Math.hypot(x / (rx * rx), y / (ry * ry), z / (rz * rz));
+  const [ax, ay, az] = [x / rx, y / ry, z / rz];
+  const [bx, by, bz] = [ax / rx, ay / ry, az / rz];
+  const a = Math.sqrt(ax * ax + ay * ay + az * az);
+  const b = Math.sqrt(bx * bx + by * by + bz * bz);
   return b < 1e-6 ? -Math.min(rx, ry, rz) : (a * (a - 1)) / b;
 }
 function capsule(x: number, y: number, z: number, a: P3, b: P3, ra: number, rb = ra): number {
   const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
-  return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - (ra + (rb - ra) * t);
+  const [px, py, pz] = [x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t];
+  return Math.sqrt(px * px + py * py + pz * pz) - (ra + (rb - ra) * t);
 }
 function roundBox(x: number, y: number, z: number, hx: number, hy: number, hz: number, r: number): number {
   const [qx, qy, qz] = [Math.abs(x) - hx + r, Math.abs(y) - hy + r, Math.abs(z) - hz + r];
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+  const [ox, oy, oz] = [Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)];
+  return Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(qx, qy, qz), 0) - r;
 }
 
 // ---- Head ----
 /** Skull, cheeks and jaw without the nose; the mouth sits on this surface */
 export const face: Sdf = (x, y, z) => {
   const ax = Math.abs(x);
-  let d = smin(ellipsoid(x, y - 0.27, z + 0.05, 0.95, 1.02, 0.97), ellipsoid(x, y + 0.46, z - 0.06, 0.72, 0.7, 0.74), 0.5);
+  let d = smin(ellipsoid(x, y - 0.27, z + 0.05, 0.95, 1.02, 0.97), ellipsoid(x, y + 0.46, z - 0.06, 0.745, 0.7, 0.74), 0.5);
+  // Chin
+  d = smin(d, ellipsoid(x, y + 0.93, z - 0.34, 0.3, 0.2, 0.26), 0.34);
   d = smin(d, ellipsoid(ax - 0.45, y + 0.3, z - 0.5, 0.33, 0.3, 0.34), 0.25);
   return smax(d, -(Math.hypot(ax - EYE.x, (y - EYE.y) * 1.15, z - 0.95) - 0.24), 0.16);
 };
 export const skull: Sdf = (x, y, z) => {
   const ax = Math.abs(x);
-  let nose = capsule(x, y, z, [0, 0.06, 0.88], [0, -0.2, 1.03], 0.075, 0.13);
-  nose = smin(nose, ellipsoid(x, y + 0.22, z - 1.06, 0.15, 0.13, 0.14), 0.07);
-  nose = smin(nose, ellipsoid(ax - 0.145, y + 0.25, z - 0.98, 0.1, 0.088, 0.1), 0.06);
-  nose = smax(nose, -ellipsoid(ax - 0.085, y + 0.345, z - 1.04, 0.05, 0.035, 0.05), 0.03);
+  let nose = capsule(x, y, z, [0, 0.06, 0.86], [0, -0.23, 1.0], 0.07, 0.115);
+  nose = smin(nose, ellipsoid(x, y + 0.255, z - 1.03, 0.145, 0.12, 0.13), 0.07);
+  nose = smin(nose, ellipsoid(ax - 0.15, y + 0.285, z - 0.96, 0.1, 0.08, 0.1), 0.06);
+  nose = smax(nose, -ellipsoid(ax - 0.085, y + 0.375, z - 1.02, 0.052, 0.035, 0.05), 0.03);
   return smin(face(x, y, z), nose, 0.09);
 };
 export const ears: Sdf = (x, y, z) => {
   // Turn each ear a little toward the viewer
-  const px = Math.abs(x) - 0.99;
+  const px = Math.abs(x) - 0.975;
   const [qx, qz] = [px * 0.82 + (z + 0.02) * 0.57, (z + 0.02) * 0.82 - px * 0.57];
-  const lobe = ellipsoid(qx, y + 0.02 + qx * 0.1, qz, 0.2, 0.27, 0.095);
-  return smax(lobe, -ellipsoid(qx - 0.035, y - 0.01, qz - 0.1, 0.115, 0.17, 0.075), 0.05);
+  let ear = ellipsoid(qx, y - 0.02 + qx * 0.1, qz, 0.165, 0.22, 0.085);
+  ear = smin(ear, ellipsoid(qx + 0.03, y + 0.17, qz, 0.085, 0.09, 0.07), 0.08);
+  // The hollow, with the little ridge that runs through it
+  ear = smax(ear, -ellipsoid(qx - 0.03, y - 0.04, qz - 0.09, 0.098, 0.145, 0.07), 0.04);
+  return smin(ear, capsule(qx, y, qz, [0.0, 0.1, 0.035], [0.035, -0.06, 0.03], 0.018), 0.04);
 };
 
+const HAIRLINE: [number, number][] = [[0, 0.86], [0.5, 0.88], [0.82, 0.8], [0.98, 0.56], [1.12, 0.2], [1.38, 0.02], [1.75, -0.12], [2.2, -0.5], [Math.PI, -0.6]];
 /** Hairline height by the angle around the head: 0 is the front, π is the back */
 export function hairline(angle: number): number {
-  const stops: [number, number][] = [[0, 0.76], [0.45, 0.78], [0.8, 0.68], [1.02, 0.46], [1.2, 0.12], [1.45, 0.02], [1.75, -0.12], [2.2, -0.5], [Math.PI, -0.6]];
-  for (let i = 1; i < stops.length; i++) {
-    const [a0, h0] = stops[i - 1];
-    const [a1, h1] = stops[i];
+  for (let i = 1; i < HAIRLINE.length; i++) {
+    const [a0, h0] = HAIRLINE[i - 1];
+    const [a1, h1] = HAIRLINE[i];
     if (angle <= a1) return h0 + (h1 - h0) * smoothstep(a0, a1, angle);
   }
-  return stops[stops.length - 1][1];
+  return HAIRLINE[HAIRLINE.length - 1][1];
 }
-const curls = (x: number, y: number, z: number): number =>
-  Math.sin(x * 17 + Math.sin(z * 9) * 1.3) * Math.sin(y * 16 + Math.sin(x * 11) * 1.2) * Math.sin(z * 17 + Math.sin(y * 8) * 1.4);
+/** Distance above the hairline: 0 at the edge */
+const aboveLine = (x: number, y: number, z: number): number => y - hairline(Math.atan2(Math.abs(x), z + 0.02));
+/** The haircut without its curls: faded at the sides, fuller on top */
+const haircut: Sdf = (x, y, z) => ellipsoid(x, y - 0.27, z + 0.05, 0.95, 1.02, 0.97)
+  - 0.03 - 0.1 * smoothstep(0.7, 1.25, y) + 0.03 * smoothstep(0.16, 0, aboveLine(x, y, z));
+const CURL = 0.15;
+/** Tight round curls packed side by side: 1 in the middle of one, 0 in the gaps between them */
+export function curls(x: number, y: number, z: number): number {
+  const [px, py, pz] = [x / CURL, y / CURL, z / CURL];
+  const [ix, iy, iz] = [Math.floor(px), Math.floor(py), Math.floor(pz)];
+  let near = 9;
+  for (let i = -1; i <= 1; i++)
+    for (let j = -1; j <= 1; j++)
+      for (let k = -1; k <= 1; k++) {
+        const s = Math.sin((ix + i) * 127.1 + (iy + j) * 311.7 + (iz + k) * 74.7) * 43758.5453;
+        const r = s - Math.floor(s);
+        const [ox, oy, oz] = [i + 0.2 + 0.6 * r, j + 0.2 + 0.6 * ((r * 57) % 1), k + 0.2 + 0.6 * ((r * 113) % 1)];
+        near = Math.min(near, (ix + ox - px) ** 2 + (iy + oy - py) ** 2 + (iz + oz - pz) ** 2);
+      }
+  return Math.max(1 - near / 0.72, 0);
+}
 export const hair: Sdf = (x, y, z) => {
-  const cap = ellipsoid(x, y - 0.27, z + 0.05, 0.95, 1.02, 0.97) - 0.045 - 0.07 * smoothstep(0.3, 1.2, y) - 0.016 * curls(x, y, z);
-  const edge = hairline(Math.atan2(Math.abs(x), z + 0.02)) - y;
-  return smax(cap, edge * 0.8, 0.09);
+  const cap = haircut(x, y, z);
+  const above = aboveLine(x, y, z);
+  // Curls only matter near the surface, and they are the slow part
+  const bumps = Math.abs(cap) < 0.12 && above > -0.1 ? 0.095 * (Math.sqrt(curls(x, y, z)) - 0.5) * smoothstep(-0.05, 0.3, above) : 0;
+  return smax(cap - bumps, -above * 0.8, 0.05);
 };
 
 /** Wraps flat glasses around the face */
 const lensZ = (x: number): number => 1.05 - 0.2 * x * x;
-export const LENS = { x: 0.375, y: 0.05, hx: 0.305, hy: 0.21, r: 0.085 } as const;
+export const LENS = { x: 0.375, y: 0.05, hx: 0.305, hy: 0.21, r: 0.105 } as const;
 const lens2d = (ax: number, y: number): number => {
   const [qx, qy] = [Math.abs(ax - LENS.x) - LENS.hx + LENS.r, Math.abs(y - LENS.y - 0.012 * (ax - LENS.x)) - LENS.hy + LENS.r];
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - LENS.r;
 };
 export const frames: Sdf = (x, y, z) => {
   const ax = Math.abs(x);
-  const ring = Math.abs(lens2d(ax, y) - 0.012) - 0.019 - 0.012 * smoothstep(0.1, 0.25, y - LENS.y);
+  const ring = Math.abs(lens2d(ax, y) - 0.012) - 0.013 - 0.02 * smoothstep(0.02, 0.24, y - LENS.y);
   const dz = Math.abs(z - lensZ(x)) - 0.032;
   const rim = Math.hypot(Math.max(ring, 0), Math.max(dz, 0)) + Math.min(Math.max(ring, dz), 0) - 0.012;
   const bridge = capsule(ax, y, z, [0, 0.125, 1.06], [0.085, 0.1, 1.045], 0.03);
-  const temple = capsule(ax, y, z, [0.71, 0.14, 0.94], [1.02, 0.12, 0.02], 0.03);
+  const temple = capsule(ax, y, z, [0.69, 0.17, 0.95], [1.0, 0.13, 0.02], 0.036, 0.028);
   return Math.min(smin(rim, bridge, 0.03), temple);
 };
-const hinges: Sdf = (x, y, z) => capsule(Math.abs(x), y, z, [0.735, 0.142, 0.935], [0.765, 0.142, 0.85], 0.042);
+/** Small silver pins on the front corners */
+const hinges: Sdf = (x, y, z) => roundBox(Math.abs(x) - 0.68, y - 0.195, z - 1.0, 0.034, 0.014, 0.022, 0.012);
 
 const brow = (side: number): Sdf => (x, y, z) => {
   const ax = x * side;
   const t = clamp((ax - 0.15) / 0.42, 0, 1);
   const cy = 0.4 + 0.045 * Math.sin(0.5 + t * 2.1);
   const cz = 0.985 - 0.22 * t * t;
-  return Math.hypot(ax - (0.15 + 0.42 * t), y - cy, (z - cz) * 0.9) - (0.058 - 0.02 * t);
+  return Math.hypot(ax - (0.15 + 0.42 * t), y - cy, (z - cz) * 0.9) - (0.026 + 0.024 * Math.sqrt(Math.sin(Math.PI * (0.12 + 0.8 * t))));
 };
 const eyeball: Sdf = (x, y, z) => Math.hypot(Math.abs(x) - EYE.x, y - EYE.y, z - EYE.z) - EYE.r;
 /** Half a shell around the eyeball: up = 1 for the upper lid, -1 for the lower one */
@@ -144,12 +176,18 @@ const torsoSolid: Sdf = (x, y, z) => {
 const fromNeck = (x: number, z: number): number => Math.hypot(x, z + 0.14);
 export const jacket: Sdf = (x, y, z) => {
   const folds = 0.016 * Math.sin(y * 6 + Math.abs(x) * 4) * smoothstep(0.5, 0.95, Math.abs(x));
-  return smax(torsoSolid(x, y, z) - 0.075 - folds, -Math.max(fromNeck(x, z) - 0.44, -2.2 - y), 0.05);
+  // The cloth climbs a little toward the collar instead of dropping away under the chin
+  const body = smin(torsoSolid(x, y, z) - 0.075 - folds, capsule(x, y, z, [0, -2.2, -0.12], [0, -1.84, -0.15], 0.66, 0.45), 0.2);
+  return smax(body, -Math.max(fromNeck(x, z) - 0.42, -2.2 - y), 0.05);
 };
+/** Height of the middle of the collar */
+export const collarLine = (z: number): number => -1.54 - 0.3 * (z + 0.14);
 /** Ribbed band standing up around the whole neck */
 export const ribbing: Sdf = (x, y, z) => {
-  const [a, u] = [Math.abs(fromNeck(x, z) - 0.49) - 0.03, Math.abs(torsoSolid(x, y, z) - 0.11) - 0.07];
-  return Math.max(Math.hypot(Math.max(a, 0), Math.max(u, 0)) + Math.min(Math.max(a, u), 0) - 0.035, -2.3 - y);
+  // Lower at the throat than at the back, and leaning in toward the neck
+  const up = y - collarLine(z);
+  const [a, u] = [Math.abs(fromNeck(x, z) - 0.475 + up * 0.2) - 0.025, Math.abs(up) - 0.12];
+  return Math.hypot(Math.max(a, 0), Math.max(u, 0)) + Math.min(Math.max(a, u), 0) - 0.035;
 };
 
 // ---- Arm, hanging straight down from the shoulder ----
@@ -166,12 +204,12 @@ export const sleeve: Sdf = (x, y, z) => {
   return d;
 };
 export const hand: Sdf = (x, y, z) => {
-  let d = roundBox(x, y + 0.27, z, 0.2, 0.2, 0.095, 0.09);
+  let d = roundBox(x, y + 0.26, z, 0.215, 0.2, 0.105, 0.1);
   d = smin(d, capsule(x, y, z, [0, 0.1, 0], [0, -0.14, 0], 0.13), 0.12);
-  d = smin(d, ellipsoid(x + 0.12, y + 0.2, z - 0.06, 0.1, 0.13, 0.08), 0.07);
+  d = smin(d, ellipsoid(x + 0.12, y + 0.18, z - 0.065, 0.11, 0.14, 0.085), 0.07);
   let f = 9;
-  for (const g of FINGERS) f = Math.min(f, capsule(x, y, z, g.base, g.mid, g.r), capsule(x, y, z, g.mid, g.tip, g.r, g.r * 0.93));
-  return smin(d, f, 0.05);
+  for (const g of FINGERS) f = Math.min(f, capsule(x, y, z, g.base, g.mid, g.r), capsule(x, y, z, g.mid, g.tip, g.r, g.r * 0.9));
+  return smin(d, f, 0.045);
 };
 
 // ---- Surface nets: one vertex per cell the surface crosses, joined into quads ----
@@ -251,10 +289,13 @@ export function handWeight(x: number, y: number, z: number): Weight {
   const first = 3 + best * 2;
   const mid = along(f.mid, f.tip);
   if (mid > -0.05) return [first, first + 1, smoothstep(-0.05, 0.05, mid)];
-  return [2, first, smoothstep(-0.09, 0.08, along(f.base, f.mid)) * smoothstep(0.1, 0.02, bestD)];
+  return [2, first, smoothstep(-0.09, 0.08, along(f.base, f.mid)) * smoothstep(0.06, 0.01, bestD)];
 }
 
-const headAround: Sdf = (x, y, z) => Math.min(skull(x, y, z), hair(x, y, z), ears(x, y, z), frames(x, y, z), neck(x, y, z), ribbing(x, y, z));
+/** Hair moves with the head only, so its weight is free to say how long the strands are: short at the hairline */
+const strands = (x: number, y: number, z: number): Weight => [BONE.head, BONE.head, 0.35 + 0.65 * smoothstep(0, 0.22, aboveLine(x, y, z))];
+const haircutAround: Sdf = (x, y, z) => smax(haircut(x, y, z), -aboveLine(x, y, z) * 0.8, 0.05);
+const headAround: Sdf = (x, y, z) => Math.min(skull(x, y, z), haircutAround(x, y, z), ears(x, y, z), frames(x, y, z), neck(x, y, z), ribbing(x, y, z));
 const bodyAround: Sdf = (x, y, z) => Math.min(jacket(x, y, z), ribbing(x, y, z), face(x, y, z));
 const handAround: Sdf = (x, y, z) => Math.min(hand(x, y, z), sleeve(x, y - ARM.upper - ARM.fore, z));
 
@@ -263,7 +304,7 @@ export function parts(detail = 1): Part[] {
   const c = (size: number): number => size / detail;
   const lids = (side: number, up: number, bone: number): Part => ({
     sdf: lid(side, up), min: [EYE.x * side - 0.32, EYE.y - 0.32, EYE.z - 0.32], max: [EYE.x * side + 0.32, EYE.y + 0.32, EYE.z + 0.32],
-    cell: c(0.017), mat: MAT.lid, weight: only(bone), around: () => 9,
+    cell: c(0.011), mat: MAT.lid, weight: only(bone), around: () => 9,
   });
   return [
     { sdf: skull, min: [-1.1, -1.3, -1.15], max: [1.1, 1.4, 1.3], cell: c(0.034), mat: MAT.skin, weight: only(BONE.head), around: headAround },
@@ -271,15 +312,15 @@ export function parts(detail = 1): Part[] {
     { sdf: neck, min: [-0.65, -2.45, -0.65], max: [0.65, -0.6, 0.6], cell: c(0.05), mat: MAT.skin, weight: (_x, y) => [BONE.torso, BONE.head, smoothstep(-1.55, -1.0, y)], around: bodyAround },
     { sdf: eyeball, min: [-0.65, -0.25, 0.4], max: [0.65, 0.35, 1.0], cell: c(0.026), mat: MAT.eye, weight: only(BONE.head), around: () => 9 },
     lids(-1, 1, BONE.lidUpR), lids(1, 1, BONE.lidUpL), lids(-1, -1, BONE.lidLowR), lids(1, -1, BONE.lidLowL),
-    { sdf: hair, min: [-1.2, -0.75, -1.25], max: [1.2, 1.6, 1.15], cell: c(0.036), mat: MAT.hair, weight: only(BONE.head), around: headAround },
-    { sdf: frames, min: [-1.15, -0.3, -0.1], max: [1.15, 0.4, 1.2], cell: c(0.0165), mat: MAT.frame, weight: only(BONE.head), around: () => 9 },
-    { sdf: hinges, min: [-0.85, 0.05, 0.75], max: [0.85, 0.25, 1.05], cell: c(0.018), mat: MAT.metal, weight: only(BONE.head), around: () => 9 },
+    { sdf: hair, min: [-1.2, -0.75, -1.25], max: [1.2, 1.6, 1.15], cell: c(0.032), mat: MAT.hair, weight: strands, around: headAround },
+    { sdf: frames, min: [-1.15, -0.3, -0.1], max: [1.15, 0.4, 1.2], cell: c(0.0135), mat: MAT.frame, weight: only(BONE.head), around: () => 9 },
+    { sdf: hinges, min: [-0.76, 0.14, 0.94], max: [0.76, 0.25, 1.06], cell: c(0.011), mat: MAT.metal, weight: only(BONE.head), around: () => 9 },
     { sdf: brow(-1), min: [-0.7, 0.25, 0.5], max: [0, 0.55, 1.1], cell: c(0.018), mat: MAT.brow, weight: only(BONE.browR), around: () => 9 },
     { sdf: brow(1), min: [0, 0.25, 0.5], max: [0.7, 0.55, 1.1], cell: c(0.018), mat: MAT.brow, weight: only(BONE.browL), around: () => 9 },
     { sdf: jacket, min: [-1.5, -4.2, -0.95], max: [1.5, -1.2, 0.8], cell: c(0.034), mat: MAT.jacket, weight: only(BONE.torso), around: (x, y, z) => Math.min(jacket(x, y, z), ribbing(x, y, z), neck(x, y, z), face(x, y, z)) },
     { sdf: ribbing, min: [-0.9, -2.3, -1.0], max: [0.9, -1.0, 0.8], cell: c(0.024), mat: MAT.rib, weight: only(BONE.torso), around: (x, y, z) => Math.min(jacket(x, y, z), neck(x, y, z), face(x, y, z)) },
     { sdf: sleeve, min: [-0.45, -1.8, -0.45], max: [0.45, 0.45, 0.45], cell: c(0.032), mat: MAT.sleeve, weight: (_x, y) => [0, 1, smoothstep(-ARM.upper + 0.24, -ARM.upper - 0.24, y)], around: sleeve, arm: 'R' },
-    { sdf: hand, min: [-0.55, -0.95, -0.2], max: [0.4, 0.3, 0.25], cell: c(0.022), mat: MAT.skin, weight: handWeight, around: handAround, arm: 'R' },
+    { sdf: hand, min: [-0.55, -0.95, -0.2], max: [0.4, 0.3, 0.25], cell: c(0.0132), mat: MAT.skin, weight: handWeight, around: handAround, arm: 'R' },
   ];
 }
 
@@ -322,7 +363,7 @@ export function sculpt(detail = 1): Model {
     const s = part.sdf;
     const verts: number[] = [];
     for (let i = 0; i < mesh.positions.length; i += 3) {
-      let [x, y, z] = mesh.positions.slice(i, i + 3);
+      let [x, y, z] = [mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]];
       let n: P3 = [0, 1, 0];
       for (let pass = 0; pass < 2; pass++) {
         const slope: P3 = [s(x + e, y, z) - s(x - e, y, z), s(x, y + e, z) - s(x, y - e, z), s(x, y, z + e) - s(x, y, z - e)];
@@ -336,7 +377,9 @@ export function sculpt(detail = 1): Model {
         [x, y, z] = [x - n[0] * d, y - n[1] * d, z - n[2] * d];
       }
       const [a, b, w] = part.weight(x, y, z);
-      verts.push(x, y, z, n[0], n[1], n[2], part.mat, occlusion(part.around, [x, y, z], n), a, b, w);
+      // The gaps between curls are in shade
+      const gaps = part.mat === MAT.hair ? 0.12 + 0.88 * smoothstep(0, 0.7, curls(x, y, z)) : 1;
+      verts.push(x, y, z, n[0], n[1], n[2], part.mat, occlusion(part.around, [x, y, z], n) * gaps, a, b, w);
     }
     const place = (mirror: boolean, firstBone: number): void => {
       const base = out.length / STRIDE;

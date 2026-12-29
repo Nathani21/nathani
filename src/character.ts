@@ -21,7 +21,7 @@ const FACE = {
   /** Brows: height, worried (inner ends up), and one brow higher than the other */
   brow: 0, worry: 0, cock: 0,
   /** Mouth: half width, opening, smile curve, sideways smirk */
-  wide: 0.27, open: 0, smile: 0.012, smirk: 0.05,
+  wide: 0.25, open: 0, smile: 0.016, smirk: 0.05,
 };
 const ARM_REST = {
   /** Wrist target */
@@ -68,7 +68,7 @@ export const GESTURES: Record<GestureName, Gesture> = {
     keys: [
       { at: 0, face: { ...BLINK_DIP, lean: -0.03 }, R: SWING },
       { at: 210, R: { wx: -1.68, wy: -1.6, wz: 0.6, ex: -0.75, ey: -1, ez: -0.25, px: 0.1, py: 0.05, pz: 1, bx: 0.25, by: 0.3, ...OPEN } },
-      { at: 270, face: { lids: 0.98, brow: 0.085, pitch: -0.05, roll: -0.09, lean: 0.03, rise: 0.03, wide: 0.33, open: 0.15, smile: 0.085, smirk: 0.02, squint: 0.1 } },
+      { at: 270, face: { lids: 0.93, brow: 0.07, pitch: -0.05, roll: -0.09, lean: 0.03, rise: 0.03, wide: 0.33, open: 0.15, smile: 0.085, smirk: 0.02, squint: 0.42 } },
     ],
   },
   peace: {

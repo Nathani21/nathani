@@ -22,7 +22,7 @@ Move your cursor and his eyes follow it. Click him, or press **say hi**, for a n
 
 ## Privacy
 
-The site has no cookies and no forms. It counts visits with [GoatCounter](https://www.goatcounter.com): one small request per page load, saying which project was opened and which site you came from (for example `https://github.com`, never the page). As with any request, your browser also sends its IP address and browser version; GoatCounter uses them to tell repeat visits apart, without cookies. To opt out in your browser, open the site once with `#toggle-goatcounter` at the end of the address; that choice is the only thing the site saves. If your browser blocks site storage, the choice lasts for that page load only; blocking `goatcounter.com` works everywhere. Fonts load from Google Fonts, so Google sees the request for them, and Vercel, the host, serves the page.
+The site has no analytics, no cookies and no forms, and it saves nothing in your browser. Fonts load from Google Fonts, so Google sees the request for them, and Vercel, the host, serves the page.
 
 ## Features
 
@@ -50,7 +50,7 @@ npm run dev
 npm test
 ```
 
-129 tests: 38 for the character's animation logic, 15 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 7 for the security headers, 7 for the visit counter, 23 for the resume and 17 for the resume data generator.
+122 tests: 38 for the character's animation logic, 15 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 7 for the security headers, 23 for the resume and 17 for the resume data generator.
 
 ## How it works
 
@@ -62,13 +62,8 @@ npm test
 - **`src/scroll.ts`** works out how far the first screen has squeezed into the header. CSS does the rest with a sticky element and three variables, so nothing below it jumps.
 - **`src/credentials.ts`** holds the credentials. A test fails if any of them lacks a real `https` verification link, so a card can't go live without proof behind it.
 - **Resume data comes from GitHub.** `npm run update:resume` runs `scripts/update-repos.ts`, which reads my repos tagged with the `resume` topic and their latest releases and rebuilds `src/data/repos.ts` (only if something changed). I commit the result in a normal pull request. Tag a repo with `resume` to add it; delete it or remove the topic to drop it.
-- **`src/visits.ts`** decides whether a visit counts (only on the live site, not on previews or in browsers that opted out) and builds the one request that counts it.
-- **`vercel.json`** sends the security headers. The Content Security Policy blocks everything except this site's own files, Google Fonts and the visit counter, and tests keep it strict and keep inline styles and scripts out of the page.
+- **`vercel.json`** sends the security headers. The Content Security Policy blocks everything except this site's own files and Google Fonts, and tests keep it strict and keep inline styles and scripts out of the page.
 - **Icons** are vector shapes made from Noto Sans CJK, so they look the same everywhere without loading a font.
-
-## Roadmap
-
-- Count visits to my other projects in the same dashboard
 
 ## Credits
 

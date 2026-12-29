@@ -50,14 +50,14 @@ npm run dev
 npm test
 ```
 
-122 tests: 38 for the character's animation logic, 15 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 7 for the security headers, 23 for the resume and 17 for the resume data generator.
+125 tests: 38 for the character's animation logic, 18 for the 3D model, 16 for the credentials data, 6 for the shrinking header, 7 for the security headers, 23 for the resume and 17 for the resume data generator.
 
 ## How it works
 
 - **`src/sculpt.ts`** is the 3D model, written as math. Each part (skull, nose, afro, glasses, varsity jacket, hands) is a signed distance function, which melts shapes together like clay. Surface nets turn them into triangles, in a Web Worker, when the page loads, so there is no model file to download.
 - **`src/character.ts`** holds the animation as pure functions with no DOM access. A gesture is a few key poses; damped springs carry every joint between them, so he anticipates, overshoots and settles. Arms are placed with two-bone inverse kinematics. Time, pointer position and the reduced-motion setting are passed in, which keeps it testable.
 - **`src/mouth.ts`** rebuilds the lips every frame from four numbers (width, opening, smile, smirk), so one expression flows into the next.
-- **`src/renderer.ts`** draws it with WebGL2: soft shadows, skin that glows a little at shadow edges, and hair made of thin shells.
+- **`src/renderer.ts`** draws it with WebGL2: soft shadows, skin that glows a little at shadow edges, and tight curls covered in fuzz made of thin shells.
 - **`src/stage.ts`** connects him to the page: the frame loop, the pointer, timers and the speech bubble. It stops drawing off screen, draws fewer pixels on slow devices, and shows a flat illustration when WebGL2 is missing.
 - **`src/scroll.ts`** works out how far the first screen has squeezed into the header. CSS does the rest with a sticky element and three variables, so nothing below it jumps.
 - **`src/credentials.ts`** holds the credentials. A test fails if any of them lacks a real `https` verification link, so a card can't go live without proof behind it.

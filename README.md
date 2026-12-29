@@ -22,7 +22,7 @@ Move your cursor and his eyes follow it. Click him, or press **say hi**, for a n
 
 ## Privacy
 
-The site has no cookies and no forms. It counts visits with [GoatCounter](https://www.goatcounter.com): one small request per page load, saying which project was opened and which site you came from (for example `https://github.com`, never the page). As with any request, your browser also sends its IP address and browser version; GoatCounter uses them to tell repeat visits apart, without cookies. To opt out in your browser, open the site once with `#toggle-goatcounter` at the end of the address; that choice is the only thing the site saves. Fonts load from Google Fonts, so Google sees the request for them, and Vercel, the host, serves the page.
+The site has no cookies and no forms. It counts visits with [GoatCounter](https://www.goatcounter.com): one small request per page load, saying which project was opened and which site you came from (for example `https://github.com`, never the page). As with any request, your browser also sends its IP address and browser version; GoatCounter uses them to tell repeat visits apart, without cookies. To opt out in your browser, open the site once with `#toggle-goatcounter` at the end of the address; that choice is the only thing the site saves. If your browser blocks site storage, the choice lasts for that page load only; blocking `goatcounter.com` works everywhere. Fonts load from Google Fonts, so Google sees the request for them, and Vercel, the host, serves the page.
 
 ## Features
 

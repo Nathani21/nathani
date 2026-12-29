@@ -23,8 +23,8 @@ export function isSkipped(hash: string, storage: () => Store): boolean {
     }
     return store.getItem(SKIP_KEY) !== null;
   } catch {
-    // Storage is blocked: nothing could have been saved
-    return false;
+    // Storage is blocked: the choice can't be remembered, but it still holds for this page load
+    return hash === TOGGLE;
   }
 }
 

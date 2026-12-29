@@ -56,11 +56,6 @@ reviews:
       instructions: >-
         Contact links are GitHub, X and email only; flag any other social link. Keep the character
         SVG accessible: the clickable wrapper keeps role="button", tabindex="0" and an aria-label.
-    - path: "src/visits.ts"
-      instructions: >-
-        Pure logic for the visit counter, no DOM; tests in src/visits.test.ts. It may send only the
-        project name, the origin the visitor came from and a random number. Never the page address,
-        its hash or query, a cookie or any id.
     - path: "vercel.json"
       instructions: >-
         Security headers for every response. Never add 'unsafe-inline', 'unsafe-eval', a wildcard

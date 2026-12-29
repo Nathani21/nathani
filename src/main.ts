@@ -4,7 +4,6 @@ import { REPO_DATA } from './data/repos';
 import { EDUCATION, LANGUAGES, PERSON, SKILLS, SUMMARY, describe, orderRepos, parseRepoData, projectStatus } from './resume';
 import { squeeze } from './scroll';
 import { mountCharacter } from './stage';
-import { isSkipped, TOGGLE, visitUrl } from './visits';
 
 document.documentElement.classList.add('js');
 
@@ -190,15 +189,3 @@ const tickClock = (): void => {
 };
 tickClock();
 setInterval(tickClock, 15000);
-
-// Count the visit (see visits.ts). An image request needs no script or cookies, and may fail quietly.
-function readSkip(): boolean {
-  const skipped = isSkipped(location.hash, () => localStorage);
-  // Take the toggle out of the address, so a reload doesn't flip the choice back
-  if (location.hash === TOGGLE) history.replaceState(history.state, '', location.pathname + location.search);
-  return skipped;
-}
-const visit = visitUrl(location.host, document.referrer, readSkip());
-if (visit) new Image().src = visit;
-// The toggle also works when the page is already open
-addEventListener('hashchange', readSkip);

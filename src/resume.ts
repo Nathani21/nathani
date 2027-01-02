@@ -51,7 +51,7 @@ export const EDUCATION = {
 export const LANGUAGES = 'English (fluent). Interested in French and Japanese.';
 
 /** Order projects appear in; repos not listed here follow, A to Z */
-export const PROJECT_ORDER = ['portfolens', 'glyphchat', 'floor-control', 'subnaira', 'keysmith', 'salut', 'sirenwake', 'shizuka', 'nathani', 'requies'];
+export const PROJECT_ORDER = ['portfolens', 'glyphchat', 'subnaira', 'keysmith', 'salut', 'sirenwake', 'shizuka', 'nathani', 'requies'];
 
 /**
  * Hand-written lines that replace a repo's GitHub description on the resume.
@@ -64,8 +64,6 @@ export const BLURBS: Readonly<Record<string, string>> = {
     'End-to-end encrypted, emoji-only messenger with a retro pager look. AES-256-GCM in the browser, single-use invites and encrypted history; the relay (Node, WebSockets, Redis) can’t read messages. 286 tests.',
   subnaira:
     'Mobile subscription tracker for Nigeria: every subscription in naira, dollar charges at your own rate, reminders before each charge. React Native (Expo).',
-  'floor-control':
-    'Decides which AI agent speaks next in a multi-agent chat, or none, and compares strategies with metrics.',
   requies:
     'Concept site for a fictional hotel group, with an AI concierge that changes the page as you talk. Running on simulated events for now.',
   keysmith: 'An agent skill that audits code for cryptography mistakes, explains each one and fixes it with a test.',

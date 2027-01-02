@@ -43,7 +43,7 @@ reviews:
         doesn't come from a fixed string must go through esc() before it goes into innerHTML.
         Timers and listeners must respect the live reduced-motion setting (motionQuery change
         event). The "things i build" list (the `projects` array) may only
-        contain portfolens, glyphchat, floor-control and keysmith; flag any other name there. The
+        contain portfolens, glyphchat and keysmith; flag any other name there. The
         resume block renders src/data/repos.ts, which may also include subnaira.
     - path: "src/resume.ts"
       instructions: >-

@@ -20,6 +20,8 @@ export type Stage = { act: (name: GestureName) => void; setStill: (still: boolea
 
 /** Waits before trying 3D again, in ms. After these, only when the visitor comes back to the tab. */
 const RETRY_MS = [300, 2000, 8000];
+/** Once 3D has run this long, in ms, a new loss gets all its tries again */
+const STABLE_MS = 60_000;
 
 /** Runs the sculpting in a worker so the page stays responsive */
 function loadModel(detail: number): Promise<Model> {
@@ -52,6 +54,7 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
   let model: Model | null = null;
   let retries = 0;
   let retryTimer = 0;
+  let upSince = 0;
   /** A canvas whose 3D context was lost or refused can't be trusted again, so swap in a fresh one */
   function freshCanvas(): void {
     renderer = null;
@@ -62,13 +65,14 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
   }
   /** Browsers drop 3D contexts after sleep or a graphics reset. That's usually over in a moment. */
   function lost(): void {
+    box.classList.add('flat');
+    if (performance.now() - upSince > STABLE_MS) retries = 0;
     freshCanvas();
     retry();
   }
   function retry(): void {
     clearTimeout(retryTimer);
     if (retries < RETRY_MS.length) retryTimer = window.setTimeout(start, RETRY_MS[retries++]);
-    else box.classList.add('flat');
   }
   function start(): void {
     if (renderer || !model) return;
@@ -80,7 +84,10 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
     box.classList.toggle('flat', !renderer);
     box.classList.add('ready');
     drawn = '';
-    if (renderer) return;
+    if (renderer) {
+      upSince = performance.now();
+      return;
+    }
     freshCanvas();
     retry();
   }

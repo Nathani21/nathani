@@ -100,7 +100,7 @@ group('content rules', () => {
   });
 
   it('never names a deleted project', () => {
-    for (const gone of ['ghostink', 'callsign', 'headway', 'fintech-radar', 'zoneboard', 'spendwise', 'watch-radar']) {
+    for (const gone of ['ghostink', 'callsign', 'headway', 'fintech-radar', 'zoneboard', 'spendwise', 'watch-radar', 'floor-control', 'slipstream']) {
       expect(text.toLowerCase()).not.toContain(gone);
     }
   });

@@ -18,6 +18,11 @@ type Options = {
 };
 export type Stage = { act: (name: GestureName) => void; setStill: (still: boolean) => void };
 
+/** Waits before trying 3D again, in ms. After these, only when the visitor comes back to the tab. */
+const RETRY_MS = [300, 2000, 8000];
+/** Once 3D has run this long, in ms, a new loss gets all its tries again */
+const STABLE_MS = 60_000;
+
 /** Runs the sculpting in a worker so the page stays responsive */
 function loadModel(detail: number): Promise<Model> {
   return new Promise((resolve, reject) => {
@@ -44,20 +49,63 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
   let blinkAt = Infinity;
   let startTimer = 0;
 
-  const flat = (): void => {
+  // ---- 3D, or the flat drawing when the browser can't do 3D right now ----
+  let view = canvas;
+  let model: Model | null = null;
+  let retries = 0;
+  let retryTimer = 0;
+  let upSince = 0;
+  /** A canvas whose 3D context was lost or refused can't be trusted again, so swap in a fresh one */
+  function freshCanvas(): void {
     renderer = null;
-    box.classList.add('flat', 'ready');
-  };
+    const fresh = view.cloneNode() as HTMLCanvasElement;
+    view.replaceWith(fresh);
+    view = fresh;
+    view.addEventListener('webglcontextlost', lost);
+  }
+  /** Browsers drop 3D contexts after sleep or a graphics reset. That's usually over in a moment. */
+  function lost(): void {
+    box.classList.add('flat');
+    if (performance.now() - upSince > STABLE_MS) retries = 0;
+    freshCanvas();
+    retry();
+  }
+  function retry(): void {
+    clearTimeout(retryTimer);
+    if (retries < RETRY_MS.length) retryTimer = window.setTimeout(start, RETRY_MS[retries++]);
+  }
+  function start(): void {
+    if (renderer || !model) return;
+    try {
+      renderer = createRenderer(view, model);
+    } catch {
+      renderer = null;
+    }
+    box.classList.toggle('flat', !renderer);
+    box.classList.add('ready');
+    drawn = '';
+    if (renderer) {
+      upSince = performance.now();
+      return;
+    }
+    freshCanvas();
+    retry();
+  }
+  canvas.addEventListener('webglcontextlost', lost);
+  // Coming back to the tab is the best moment to try again
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    retries = 0;
+    start();
+  });
   const phone = matchMedia('(max-width: 700px)').matches;
   loadModel(phone ? 0.6 : 0.8)
-    .then((model) => {
-      renderer = createRenderer(canvas, model);
-      if (!renderer) return flat();
-      box.classList.add('ready');
+    .then((built) => {
+      model = built;
+      start();
       if (!still) startTimer = window.setTimeout(() => act('wave'), 700);
     })
-    .catch(flat);
-  canvas.addEventListener('webglcontextlost', flat);
+    .catch(() => box.classList.add('flat', 'ready'));
 
   // ---- Gestures ----
   let endTimer = 0;
@@ -128,10 +176,10 @@ export function mountCharacter({ box, canvas, bubble, still, onFrame }: Options)
   function frame(now: number): void {
     requestAnimationFrame(frame);
     // His size on screen, which shrinks with the header. There, half the frames are plenty.
-    const at = canvas.getBoundingClientRect();
+    const at = view.getBoundingClientRect();
     visible = at.bottom > 0 && at.top < innerHeight;
     const shown = at.width;
-    const small = shown < canvas.clientWidth * 0.5;
+    const small = shown < view.clientWidth * 0.5;
     const elapsed = now - last;
     if (small && elapsed < 28) return;
     last = now;

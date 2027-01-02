@@ -26,7 +26,8 @@ reviews:
       instructions: >-
         DOM wiring for the character. Every timer must stop under reduced motion, nothing may be
         drawn while the canvas is off screen, and any failure (no worker, no WebGL2, lost
-        context) must fall back to the flat SVG by adding the "flat" class.
+        context) must fall back to the flat SVG by adding the "flat" class. A lost or refused
+        context must also be retried, with a limited number of timed tries.
     - path: "src/renderer.ts"
       instructions: >-
         WebGL2 drawing only, no animation decisions. A shader that fails to compile must throw,
